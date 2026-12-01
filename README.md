@@ -45,17 +45,30 @@ The most complete doc is available here: https://capgo.app/docs/plugins/video-pl
 
 | Plugin version | Capacitor compatibility | Maintained |
 | -------------- | ----------------------- | ---------- |
-| v9.\*.\*       | v9.\*.\* (beta)         | Prerelease |
-| v8.\*.\*       | v8.\*.\*                | ✅          |
+| v9.\*.\* | v9.\*.\* | ✅ |
+| v8.\*.\* | v8.\*.\* | On demand |
 | v7.\*.\*       | v7.\*.\*                | On demand   |
 | v6.\*.\*       | v6.\*.\*                | ❌          |
 | v5.\*.\*       | v5.\*.\*                | ❌          |
 
-> **Note:** The major version of this plugin follows the major version of Capacitor. Use the version that matches your Capacitor installation (e.g., plugin v8 for Capacitor 8). Only the latest major version is actively maintained.
+> **Note:** The major version of this plugin follows the major version of Capacitor. Use the version that matches your Capacitor installation (e.g., plugin v9 for Capacitor 9). Only the latest major version is actively maintained.
 
 ### iOS minimum version
 
 This plugin targets **iOS 16.0** or later in its CocoaPods spec and Swift Package Manager manifest. Google Cast SDK **4.8.6** (bundled for iOS Chromecast) also requires iOS 16. Set `IPHONEOS_DEPLOYMENT_TARGET` to at least **16.0** in your Xcode project before `pod install` or SPM resolution. Capacitor 8 app templates may still default to iOS 15; raise the deployment target when you update to a release that ships Cast SDK 4.8.6.
+
+## Migrating from v8 to v9
+
+v9 of `@capgo/capacitor-video-player` targets Capacitor 9. Update Capacitor and this plugin together, then sync the native projects:
+
+```bash
+npm install @capacitor/core@^9.0.0 @capacitor/cli@^9.0.0 @capacitor/ios@^9.0.0 @capacitor/android@^9.0.0 @capgo/capacitor-video-player@^9.0.0
+npx cap sync
+```
+
+Capacitor 9 needs Node.js 24+, iOS 16+ (Xcode 27) and Android minSdk 26 / compileSdk 37. Follow the official [Capacitor 9 update guide](https://capacitorjs.com/docs/updating/9-0) for the app side changes.
+
+No plugin API was removed: the JavaScript API of v9 is the same as v8.
 
 ## Install
 
