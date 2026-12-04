@@ -3,6 +3,99 @@ import Hls from 'hls.js';
 import type { videoMimeType } from './video-types';
 import { videoTypes, possibleQueryParameterExtensions } from './video-types';
 
+const EXIT_BUTTON_CLASS = 'capgo-video-player-exit';
+const EXIT_BUTTON_STYLE_ATTR = 'data-capgo-video-player-styles';
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+// Fullscreen exit button: 44px hit target, safe-area aware, fades in/out with a fast ease-out
+// (exit faster than enter), press feedback, and a gentler linear fade under reduced motion.
+const EXIT_BUTTON_CSS = `
+.${EXIT_BUTTON_CLASS} {
+  position: absolute;
+  left: 1%;
+  left: max(1%, env(safe-area-inset-left, 0px));
+  top: 5%;
+  top: max(5%, env(safe-area-inset-top, 0px));
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: #fff;
+  background: rgba(51, 51, 51, 0.4);
+  border: 1px solid rgba(51, 51, 51, 0.4);
+  border-radius: 22px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 150ms ${EASE_OUT},
+    visibility 0s linear 150ms,
+    transform 120ms ${EASE_OUT},
+    background-color 120ms ${EASE_OUT};
+}
+.${EXIT_BUTTON_CLASS}[data-visible='true'],
+.${EXIT_BUTTON_CLASS}:focus-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 200ms ${EASE_OUT},
+    visibility 0s linear 0s,
+    transform 120ms ${EASE_OUT},
+    background-color 120ms ${EASE_OUT};
+}
+.${EXIT_BUTTON_CLASS}:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.${EXIT_BUTTON_CLASS}:active {
+  transform: scale(0.94);
+  background: rgba(51, 51, 51, 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .${EXIT_BUTTON_CLASS} {
+    transition:
+      opacity 120ms linear,
+      visibility 0s linear 120ms;
+  }
+  .${EXIT_BUTTON_CLASS}[data-visible='true'],
+  .${EXIT_BUTTON_CLASS}:focus-visible {
+    transition:
+      opacity 120ms linear,
+      visibility 0s linear 0s;
+  }
+  .${EXIT_BUTTON_CLASS}:active {
+    transform: none;
+  }
+}
+`;
+
+/**
+ * Adds the exit button stylesheet once to the document or shadow root that hosts the player,
+ * since document styles do not reach into a component's shadow DOM.
+ */
+function ensureExitButtonStyles(el: HTMLElement): void {
+  const root = el.getRootNode() as Document | ShadowRoot;
+  const host: ParentNode | null = root instanceof Document ? root.head : root instanceof ShadowRoot ? root : null;
+  if (!host || host.querySelector(`style[${EXIT_BUTTON_STYLE_ATTR}]`)) {
+    return;
+  }
+  const style = document.createElement('style');
+  style.setAttribute(EXIT_BUTTON_STYLE_ATTR, '');
+  style.textContent = EXIT_BUTTON_CSS;
+  host.appendChild(style);
+}
+
 export class VideoPlayer {
   public videoEl: HTMLVideoElement | undefined;
   public pipMode = false;
@@ -61,6 +154,8 @@ export class VideoPlayer {
         this._container.style.position = 'absolute';
         this._container.style.width = '100vw';
         this._container.style.height = '100vh';
+        // Dynamic viewport height so mobile browser toolbars do not crop the player.
+        this._container.style.height = '100dvh';
       }
       if (this._mode === 'embedded') {
         this._container.style.position = 'relative';
@@ -192,19 +287,12 @@ export class VideoPlayer {
       if (this._mode === 'fullscreen') {
         // create the video player exit button
         const exitEl: HTMLButtonElement = document.createElement('button');
+        exitEl.type = 'button';
+        exitEl.className = EXIT_BUTTON_CLASS;
         exitEl.textContent = 'X';
-        exitEl.style.position = 'absolute';
-        exitEl.style.left = '1%';
-        exitEl.style.top = '5%';
-        exitEl.style.width = '5vmin';
-        exitEl.style.padding = '0.5%';
-        exitEl.style.fontSize = '1.2rem';
-        exitEl.style.background = 'rgba(51,51,51,.4)';
-        exitEl.style.color = '#fff';
-        exitEl.style.visibility = 'hidden';
+        exitEl.setAttribute('aria-label', 'Close video');
+        exitEl.dataset.visible = 'false';
         exitEl.style.zIndex = (this._zIndex + 4).toString();
-        exitEl.style.border = '1px solid rgba(51,51,51,.4)';
-        exitEl.style.borderRadius = '20px';
         this._videoContainer.onclick = async () => {
           this._initial = await this._doHide(exitEl, 3000);
         };
@@ -216,14 +304,14 @@ export class VideoPlayer {
           this._initial = await this._doHide(exitEl, 3000);
         };
 
+        // Exit on click only: a touch already produces a click, so also listening to
+        // touchstart fired the Exit event twice and left no chance to cancel the press.
         exitEl.onclick = () => {
-          this._createEvent('Exit', this._playerId);
-        };
-        exitEl.ontouchstart = () => {
           this._createEvent('Exit', this._playerId);
         };
 
         this._videoContainer.appendChild(exitEl);
+        ensureExitButtonStyles(exitEl);
         this._initial = await this._doHide(exitEl, 3000);
 
         this._goFullscreen();
@@ -336,9 +424,9 @@ export class VideoPlayer {
 
   private async _doHide(exitEl: HTMLButtonElement, duration: number) {
     clearTimeout(this._initial);
-    exitEl.style.visibility = 'visible';
+    exitEl.dataset.visible = 'true';
     const initial = setTimeout(() => {
-      exitEl.style.visibility = 'hidden';
+      exitEl.dataset.visible = 'false';
     }, duration);
     return initial;
   }
