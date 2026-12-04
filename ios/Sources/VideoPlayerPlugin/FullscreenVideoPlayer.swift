@@ -409,8 +409,7 @@ class FullscreenVideoPlayer: NSObject {
     }
 
     private func applyChapterButtonControlsVisibility() {
-        chapterButton?.isHidden = !arePlaybackControlsVisible
-        chapterButton?.alpha = arePlaybackControlsVisible ? 1 : 0
+        OverlayControlFade.setVisible(arePlaybackControlsVisible, for: chapterButton)
     }
 
     @available(iOS 14.0, *)
