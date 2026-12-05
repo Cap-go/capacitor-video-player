@@ -1,5 +1,14 @@
 <resources>
     <string name="my_string">Just a simple string</string>
     <string name="chapters">Chapters</string>
-    <string name="chapters_button">Chapters button</string>
+    <string name="chapters_button">Chapters</string>
+    <string name="video_player_back">Back</string>
+    <string name="video_player_picture_in_picture">Picture in picture</string>
+    <string name="video_player_resize_to_fill">Stretch video to fill screen</string>
+    <string name="video_player_resize_to_zoom">Zoom video to fill screen</string>
+    <string name="video_player_resize_to_fit">Fit video to screen</string>
+    <string name="video_player_live">LIVE</string>
+    <string name="video_player_url_not_found">Video URL not found</string>
+    <string name="video_player_unsupported_source">Video path wrong or type not supported</string>
+    <string name="video_player_pip_unavailable">Unable to start Picture in Picture</string>
 </resources>

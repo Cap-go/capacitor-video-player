@@ -400,6 +400,7 @@ private extension VideoPlayerCastController {
         label.text = "Casting"
         label.textColor = .white
         label.font = UIFont.preferredFont(forTextStyle: .caption1)
+        label.adjustsFontForContentSizeCategory = true
         label.backgroundColor = UIColor.black.withAlphaComponent(0.55)
         label.layer.cornerRadius = 10
         label.clipsToBounds = true
@@ -430,10 +431,8 @@ private extension VideoPlayerCastController {
     }
 
     func updateCastOverlayVisibility(visible: Bool) {
-        castButton?.isHidden = !visible
-        castButton?.alpha = visible ? 1 : 0
-        castIndicatorLabel?.isHidden = !visible || !isCasting
-        castIndicatorLabel?.alpha = visible ? 1 : 0
+        OverlayControlFade.setVisible(visible, for: castButton)
+        OverlayControlFade.setVisible(visible && isCasting, for: castIndicatorLabel)
     }
 
     func beginObservingLocalSeekWhileCasting() {

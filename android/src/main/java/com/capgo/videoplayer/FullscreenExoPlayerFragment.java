@@ -326,7 +326,7 @@ public class FullscreenExoPlayerFragment extends Fragment {
                 switch (state) {
                     case ExoPlayer.STATE_IDLE:
                         stateString = "ExoPlayer.STATE_IDLE      -";
-                        Toast.makeText(context, "Video Url not found", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(context, R.string.video_player_url_not_found, Toast.LENGTH_SHORT).show();
                         playerExit();
                         break;
                     case ExoPlayer.STATE_BUFFERING:
@@ -547,7 +547,7 @@ public class FullscreenExoPlayerFragment extends Fragment {
             );
         } else {
             Log.d(TAG, "Video path wrong or type not supported");
-            Toast.makeText(context, "Video path wrong or type not supported", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, R.string.video_player_unsupported_source, Toast.LENGTH_SHORT).show();
         }
         adjustAspectRatio();
         return view;
@@ -620,18 +620,20 @@ public class FullscreenExoPlayerFragment extends Fragment {
     }
 
     private void resizePressed() {
-        if (resizeStatus == AspectRatioFrameLayout.RESIZE_MODE_FIT) {
-            styledPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
-            resizeStatus = AspectRatioFrameLayout.RESIZE_MODE_FILL;
-            resizeBtn.setImageResource(R.drawable.ic_zoom);
-        } else if (resizeStatus == AspectRatioFrameLayout.RESIZE_MODE_FILL) {
-            styledPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
-            resizeStatus = AspectRatioFrameLayout.RESIZE_MODE_ZOOM;
-            resizeBtn.setImageResource(R.drawable.ic_fit);
-        } else {
-            styledPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
-            resizeStatus = AspectRatioFrameLayout.RESIZE_MODE_FIT;
-            resizeBtn.setImageResource(R.drawable.ic_expand);
+        applyResizeMode(ResizeModeControl.next(resizeStatus));
+    }
+
+    /**
+     * Applies a resize mode and keeps the resize button icon and TalkBack label in sync with it.
+     */
+    private void applyResizeMode(int mode) {
+        resizeStatus = mode;
+        if (styledPlayerView != null) {
+            styledPlayerView.setResizeMode(mode);
+        }
+        if (resizeBtn != null) {
+            resizeBtn.setImageResource(ResizeModeControl.iconRes(mode));
+            resizeBtn.setContentDescription(resizeBtn.getResources().getString(ResizeModeControl.contentDescriptionRes(mode)));
         }
     }
 
@@ -695,7 +697,7 @@ public class FullscreenExoPlayerFragment extends Fragment {
         } catch (IllegalArgumentException | IllegalStateException exception) {
             Log.e(TAG, "pictureInPictureMode failed", exception);
             restorePlayerUiAfterFailedPip();
-            Toast.makeText(context, "Unable to start Picture in Picture", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, R.string.video_player_pip_unavailable, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -1992,9 +1994,9 @@ public class FullscreenExoPlayerFragment extends Fragment {
 
     private void adjustAspectRatio() {
         if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            styledPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
+            applyResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
         } else if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT) {
-            styledPlayerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+            applyResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
         }
     }
 }
