@@ -49,6 +49,10 @@ const ui = {
 
 let playerReady = false;
 let activePlayerId = PLAYER_ID;
+let activeExitOnEnd = true;
+// Set while initPlayer runs: the web player can emit Exit for an unsupported source before it resolves.
+let initialising = false;
+let exitedDuringInit = false;
 let listenerHandles = [];
 
 const formatDetails = (details) => {
@@ -167,6 +171,10 @@ const registerListeners = async () => {
       }
       if (eventName === 'jeepCapVideoPlayerEnded') {
         setStatus('ended');
+        if (currentMode() === 'fullscreen' && activeExitOnEnd) {
+          // With exitOnEnd the fullscreen player closes itself when the video ends.
+          resetAfterExit();
+        }
       }
       if (eventName === 'jeepCapVideoPlayerPlay') {
         setStatus('playing');
@@ -176,11 +184,12 @@ const registerListeners = async () => {
       }
       if (eventName === 'jeepCapVideoPlayerExit') {
         setStatus('exited');
+        if (initialising) {
+          exitedDuringInit = true;
+        }
         if (currentMode() === 'fullscreen') {
-          // The native fullscreen player is gone once it exits, so reset the playground.
-          playerReady = false;
-          toggleControls(false);
-          removeListeners().catch((error) => log('Failed to remove listeners', error));
+          // The fullscreen player is gone once it exits, so reset the playground.
+          resetAfterExit();
         }
       }
     });
@@ -195,8 +204,16 @@ const registerListeners = async () => {
 };
 
 const removeListeners = async () => {
-  await Promise.allSettled(listenerHandles.map((handle) => handle.remove()));
+  // Detach the handles before awaiting, so listeners added by a new initialisation are kept.
+  const handles = listenerHandles;
   listenerHandles = [];
+  await Promise.allSettled(handles.map((handle) => handle.remove()));
+};
+
+const resetAfterExit = () => {
+  playerReady = false;
+  toggleControls(false);
+  removeListeners().catch((error) => log('Failed to remove listeners', error));
 };
 
 const initialisePlayer = async () => {
@@ -214,6 +231,7 @@ const initialisePlayer = async () => {
   activePlayerId = mode === 'fullscreen' && !IS_NATIVE ? WEB_FULLSCREEN_PLAYER_ID : PLAYER_ID;
   const rate = parseNumber(ui.initialRate.value, 1);
   const exitOnEnd = ui.exitOnEnd.checked;
+  activeExitOnEnd = exitOnEnd;
   const loopOnEnd = exitOnEnd ? false : ui.loopOnEnd.checked;
 
   setStatus('initialising...');
@@ -228,9 +246,13 @@ const initialisePlayer = async () => {
 
   try {
     await registerListeners();
-    const result = await VideoPlayer.initPlayer(options);
+    initialising = true;
+    exitedDuringInit = false;
+    const result = await VideoPlayer.initPlayer(options).finally(() => {
+      initialising = false;
+    });
 
-    if (!result?.result) {
+    if (!result?.result || exitedDuringInit) {
       await removeListeners();
       toggleControls(false);
       setStatus('failed to initialise');
