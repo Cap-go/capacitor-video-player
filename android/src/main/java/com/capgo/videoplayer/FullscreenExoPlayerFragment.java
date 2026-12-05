@@ -219,6 +219,8 @@ public class FullscreenExoPlayerFragment extends Fragment {
     };
 
     private Integer resizeStatus = AspectRatioFrameLayout.RESIZE_MODE_FIT;
+    // Set once the user taps the resize button, so a fold, unfold or rotation keeps their choice.
+    private boolean userSelectedResizeMode = false;
     private MediaRouteButton mediaRouteButton;
     private CastContext castContext;
     private CastPlayer castPlayer;
@@ -620,6 +622,7 @@ public class FullscreenExoPlayerFragment extends Fragment {
     }
 
     private void resizePressed() {
+        userSelectedResizeMode = true;
         applyResizeMode(ResizeModeControl.next(resizeStatus));
     }
 
@@ -1989,14 +1992,21 @@ public class FullscreenExoPlayerFragment extends Fragment {
         if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             handlePictureInPictureModeChanged(activity.isInPictureInPictureMode());
         }
-        adjustAspectRatio();
+        adjustAspectRatio(newConfig);
     }
 
     private void adjustAspectRatio() {
-        if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            applyResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
-        } else if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT) {
-            applyResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        adjustAspectRatio(getResources().getConfiguration());
+    }
+
+    /**
+     * Picks the automatic resize mode from the current window size. It runs again on every fold,
+     * unfold and rotation, and never overrides a mode the user picked with the resize button.
+     */
+    private void adjustAspectRatio(Configuration config) {
+        if (userSelectedResizeMode || config == null) {
+            return;
         }
+        applyResizeMode(ResizeModeControl.automatic(config.screenWidthDp, config.screenHeightDp));
     }
 }

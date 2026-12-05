@@ -10,7 +10,26 @@ import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
  */
 final class ResizeModeControl {
 
+    /**
+     * Narrowest landscape window (width / height) where the automatic mode stretches the video to fill it.
+     * Below this the window is close to square (a foldable's inner screen, a tablet, split screen), and
+     * filling it would visibly distort a 16:9 video, so the automatic mode keeps the aspect ratio.
+     */
+    static final float MIN_FILL_ASPECT_RATIO = 1.5f;
+
     private ResizeModeControl() {}
+
+    /**
+     * Mode applied automatically for a window of {@code widthDp} x {@code heightDp}, before the user
+     * picks one with the resize button. Recomputed on every configuration change (rotation, fold, unfold).
+     */
+    static int automatic(int widthDp, int heightDp) {
+        if (widthDp <= 0 || heightDp <= 0 || widthDp <= heightDp) {
+            return AspectRatioFrameLayout.RESIZE_MODE_FIT;
+        }
+        float aspect = (float) widthDp / (float) heightDp;
+        return aspect >= MIN_FILL_ASPECT_RATIO ? AspectRatioFrameLayout.RESIZE_MODE_FILL : AspectRatioFrameLayout.RESIZE_MODE_FIT;
+    }
 
     /** Mode applied by the next tap on the resize button. */
     static int next(int mode) {

@@ -31,4 +31,30 @@ public class ResizeModeControlTest {
         assertEquals(R.string.video_player_resize_to_zoom, ResizeModeControl.contentDescriptionRes(FILL));
         assertEquals(R.string.video_player_resize_to_fit, ResizeModeControl.contentDescriptionRes(ZOOM));
     }
+
+    @Test
+    public void automaticFitsPortraitWindows() {
+        // Pixel 9 Pro Fold cover screen and a regular phone, portrait.
+        assertEquals(FIT, ResizeModeControl.automatic(411, 923));
+        assertEquals(FIT, ResizeModeControl.automatic(393, 852));
+    }
+
+    @Test
+    public void automaticFillsWideLandscapeWindows() {
+        // Phone in landscape: wide enough that filling barely changes a 16:9 video.
+        assertEquals(FILL, ResizeModeControl.automatic(923, 411));
+        assertEquals(FILL, ResizeModeControl.automatic(852, 393));
+    }
+
+    @Test
+    public void automaticKeepsAspectRatioOnNearSquareLandscapeWindows() {
+        // Unfolded inner screen rotated to landscape and a tablet: filling would distort the video.
+        assertEquals(FIT, ResizeModeControl.automatic(884, 841));
+        assertEquals(FIT, ResizeModeControl.automatic(1280, 880));
+    }
+
+    @Test
+    public void automaticFallsBackToFitWithoutASize() {
+        assertEquals(FIT, ResizeModeControl.automatic(0, 0));
+    }
 }

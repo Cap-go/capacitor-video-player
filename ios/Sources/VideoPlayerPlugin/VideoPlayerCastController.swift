@@ -311,14 +311,18 @@ private extension VideoPlayerCastController {
             return
         }
 
-        guard let overlayView = VideoPlayerCastOverlayLayout.overlayView(for: playerViewController) else {
+        guard let overlayView = VideoPlayerCastOverlayLayout.overlayView(for: playerViewController),
+              let safeArea = VideoPlayerCastOverlayLayout.safeAreaGuide(
+                for: playerViewController,
+                overlayView: overlayView
+              ) else {
             scheduleOverlayInstallRetry()
             return
         }
 
         cancelOverlayInstallRetry()
-        addCastButton(to: overlayView)
-        addCastIndicator(to: overlayView)
+        addCastButton(to: overlayView, safeArea: safeArea)
+        addCastIndicator(to: overlayView, safeArea: safeArea)
         beginObservingControlsVisibility(playerViewController)
         updateCastOverlayVisibility(visible: arePlaybackControlsVisible)
     }
@@ -359,7 +363,7 @@ private extension VideoPlayerCastController {
         }
     }
 
-    func addCastButton(to overlayView: UIView) {
+    func addCastButton(to overlayView: UIView, safeArea: UILayoutGuide) {
         guard castButton == nil else {
             return
         }
@@ -380,9 +384,9 @@ private extension VideoPlayerCastController {
             button.heightAnchor.constraint(equalToConstant: layout.controlSize),
             // Position below AVPlayerViewController's top row of controls (Done/X and route picker)
             // using trailing to stay away from the leading-side dismiss button.
-            button.topAnchor.constraint(equalTo: overlayView.safeAreaLayoutGuide.topAnchor, constant: layout.topRowOffset),
+            button.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: layout.topRowOffset),
             button.trailingAnchor.constraint(
-                equalTo: overlayView.safeAreaLayoutGuide.trailingAnchor,
+                equalTo: safeArea.trailingAnchor,
                 constant: -layout.trailingInset
             )
         ])
@@ -390,7 +394,7 @@ private extension VideoPlayerCastController {
         castButton = button
     }
 
-    func addCastIndicator(to overlayView: UIView) {
+    func addCastIndicator(to overlayView: UIView, safeArea: UILayoutGuide) {
         guard castIndicatorLabel == nil else {
             return
         }
@@ -415,8 +419,8 @@ private extension VideoPlayerCastController {
             ])
         } else {
             NSLayoutConstraint.activate([
-                label.topAnchor.constraint(equalTo: overlayView.safeAreaLayoutGuide.topAnchor, constant: 60),
-                label.trailingAnchor.constraint(equalTo: overlayView.safeAreaLayoutGuide.trailingAnchor, constant: -68)
+                label.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 60),
+                label.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -68)
             ])
         }
 

@@ -8,7 +8,11 @@ import { VideoPlayer } from '@capgo/capacitor-video-player';
 const PLAYER_ID = 'embedded-player';
 const COMPONENT_SELECTOR = 'main';
 
+const IS_NATIVE = Capacitor.isNativePlatform();
+
 const ui = {
+  playerMode: document.getElementById('playerMode'),
+  modeHint: document.getElementById('modeHint'),
   videoUrl: document.getElementById('videoUrl'),
   width: document.getElementById('videoWidth'),
   height: document.getElementById('videoHeight'),
@@ -120,6 +124,28 @@ const ensureReady = (action) => {
   return true;
 };
 
+const currentMode = () => ui.playerMode.value;
+
+// The embedded player only exists on web: iOS and Android always present the native fullscreen player.
+const applyModeUi = () => {
+  const embedded = currentMode() === 'embedded';
+  document.querySelectorAll('.embedded-only').forEach((element) => {
+    element.hidden = !embedded;
+  });
+  ui.modeHint.textContent = embedded
+    ? 'The embedded player fits the card width; the sizes below are upper bounds.'
+    : 'Opens the native fullscreen player. It follows fold, unfold and rotation while playing.';
+};
+
+// Fit the embedded player in the card so it never overflows a narrow (folded) screen.
+const embeddedSize = () => {
+  const maxWidth = Math.max(200, parseNumber(ui.width.value, 640));
+  const maxHeight = Math.max(150, parseNumber(ui.height.value, 360));
+  const available = ui.host?.clientWidth || ui.controlsCard.clientWidth || window.innerWidth;
+  const width = Math.min(maxWidth, available);
+  return { width: Math.round(width), height: Math.round((width * maxHeight) / maxWidth) };
+};
+
 const resetHost = () => {
   if (!ui.host) return;
   ui.host.innerHTML = '';
@@ -143,6 +169,12 @@ const registerListeners = async () => {
       }
       if (eventName === 'jeepCapVideoPlayerExit') {
         setStatus('exited');
+        if (currentMode() === 'fullscreen') {
+          // The native fullscreen player is gone once it exits, so reset the playground.
+          playerReady = false;
+          toggleControls(false);
+          removeListeners().catch((error) => log('Failed to remove listeners', error));
+        }
       }
     });
     listenerHandles.push(handle);
@@ -171,40 +203,39 @@ const initialisePlayer = async () => {
     return;
   }
 
-  const width = Math.max(200, parseNumber(ui.width.value, 640));
-  const height = Math.max(150, parseNumber(ui.height.value, 360));
+  const mode = currentMode();
   const rate = parseNumber(ui.initialRate.value, 1);
   const exitOnEnd = ui.exitOnEnd.checked;
   const loopOnEnd = exitOnEnd ? false : ui.loopOnEnd.checked;
 
   setStatus('initialising...');
-  log('Initialising player', { url, width, height, rate, exitOnEnd, loopOnEnd });
+  const options = { mode, url, playerId: PLAYER_ID, componentTag: COMPONENT_SELECTOR, rate, exitOnEnd, loopOnEnd };
+  if (mode === 'embedded') {
+    // The card must be visible to measure the space the embedded player can use.
+    ui.controlsCard.hidden = false;
+    Object.assign(options, embeddedSize());
+  }
+  log('Initialising player', options);
 
   try {
-    const result = await VideoPlayer.initPlayer({
-      mode: 'embedded',
-      url,
-      playerId: PLAYER_ID,
-      componentTag: COMPONENT_SELECTOR,
-      width,
-      height,
-      rate,
-      exitOnEnd,
-      loopOnEnd,
-    });
+    await registerListeners();
+    const result = await VideoPlayer.initPlayer(options);
 
     if (!result?.result) {
+      await removeListeners();
+      toggleControls(false);
       setStatus('failed to initialise');
       log('Player initialisation failed.', result);
       return;
     }
 
-    await registerListeners();
     playerReady = true;
     toggleControls(true);
     log('Player initialised successfully.', result);
     setStatus('waiting for ready event');
   } catch (error) {
+    await removeListeners();
+    toggleControls(false);
     setStatus('error');
     log('Error while initialising player', error);
   }
@@ -399,14 +430,22 @@ ui.volumeInfo.addEventListener('click', () => {
 ui.rateInfo.addEventListener('click', () => {
   reportRate().catch((error) => log('Unexpected rate info error', error));
 });
+ui.playerMode.addEventListener('change', applyModeUi);
 ui.clearLog.addEventListener('click', () => {
   ui.log.textContent = 'Logs cleared.';
 });
 
+if (IS_NATIVE) {
+  ui.playerMode.value = 'fullscreen';
+  ui.playerMode.querySelector('option[value="embedded"]').disabled = true;
+} else {
+  ui.playerMode.value = 'embedded';
+}
+applyModeUi();
 toggleControls(false);
 setStatus('not initialised');
 
-if (Capacitor.isNativePlatform()) {
+if (IS_NATIVE) {
   CapacitorUpdater.notifyAppReady().catch((error) => {
     console.error('Capgo notifyAppReady failed', error);
   });

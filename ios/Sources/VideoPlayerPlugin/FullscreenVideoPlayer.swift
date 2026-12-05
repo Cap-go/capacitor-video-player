@@ -51,7 +51,7 @@ class FullscreenVideoPlayer: NSObject {
     private var subtitleButton: UIButton?
     private var subtitleSelectionObserver: NSObjectProtocol?
     private var nonHlsSubtitleModeEnabled: Bool = false
-    private var selectedNonHlsSubtitleIndex: Int? = nil
+    private var selectedNonHlsSubtitleIndex: Int?
     private var nonHlsBootstrapLoadId: UUID?
 
     init(
@@ -365,7 +365,8 @@ class FullscreenVideoPlayer: NSObject {
         }
 
         if chapterButton == nil {
-            guard let overlayView = playerVC.contentOverlayView else {
+            guard let overlayView = playerVC.contentOverlayView,
+                  let safeArea = VideoPlayerCastOverlayLayout.safeAreaGuide(for: playerVC, overlayView: overlayView) else {
                 return
             }
             let button = UIButton(type: .system)
@@ -388,11 +389,11 @@ class FullscreenVideoPlayer: NSObject {
             let layout = VideoPlayerCastOverlayLayout.self
             NSLayoutConstraint.activate([
                 button.topAnchor.constraint(
-                    equalTo: overlayView.safeAreaLayoutGuide.topAnchor,
+                    equalTo: safeArea.topAnchor,
                     constant: layout.chapterButtonTopOffset(chromecastEnabled: chromecast)
                 ),
                 button.trailingAnchor.constraint(
-                    equalTo: overlayView.safeAreaLayoutGuide.trailingAnchor,
+                    equalTo: safeArea.trailingAnchor,
                     constant: -layout.trailingInset
                 ),
                 button.widthAnchor.constraint(equalToConstant: layout.controlSize),
@@ -494,7 +495,8 @@ class FullscreenVideoPlayer: NSObject {
         }
 
         if subtitleButton == nil {
-            guard let overlayView = playerVC.contentOverlayView else {
+            guard let overlayView = playerVC.contentOverlayView,
+                  let safeArea = VideoPlayerCastOverlayLayout.safeAreaGuide(for: playerVC, overlayView: overlayView) else {
                 return
             }
             let button = UIButton(type: .system)
@@ -519,8 +521,8 @@ class FullscreenVideoPlayer: NSObject {
 
             overlayView.addSubview(button)
             NSLayoutConstraint.activate([
-                button.topAnchor.constraint(equalTo: overlayView.safeAreaLayoutGuide.topAnchor, constant: 60),
-                button.leadingAnchor.constraint(equalTo: overlayView.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+                button.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 60),
+                button.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 16),
                 button.widthAnchor.constraint(equalToConstant: 44),
                 button.heightAnchor.constraint(equalToConstant: 44)
             ])
