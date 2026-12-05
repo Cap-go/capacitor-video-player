@@ -6,6 +6,10 @@ import { Capacitor } from '@capacitor/core';
 import { VideoPlayer } from '@capgo/capacitor-video-player';
 
 const PLAYER_ID = 'embedded-player';
+// The web implementation registers its fullscreen player under this id, whatever playerId is passed.
+const WEB_FULLSCREEN_PLAYER_ID = 'fullscreen';
+// HLS plays everywhere on native, but the web player only plays it through Hls.js, so web defaults to MP4.
+const WEB_DEFAULT_URL = 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_5MB.mp4';
 const COMPONENT_SELECTOR = 'main';
 
 const IS_NATIVE = Capacitor.isNativePlatform();
@@ -44,6 +48,7 @@ const ui = {
 };
 
 let playerReady = false;
+let activePlayerId = PLAYER_ID;
 let listenerHandles = [];
 
 const formatDetails = (details) => {
@@ -86,6 +91,8 @@ const setStatus = (text) => {
 const toggleControls = (enabled) => {
   ui.controlsCard.hidden = !enabled;
   ui.destroy.disabled = !enabled;
+  // Changing the mode under a running player would leave it in the wrong layout; destroy it first.
+  ui.playerMode.disabled = enabled;
 
   const elements = [
     ui.play,
@@ -204,11 +211,13 @@ const initialisePlayer = async () => {
   }
 
   const mode = currentMode();
+  activePlayerId = mode === 'fullscreen' && !IS_NATIVE ? WEB_FULLSCREEN_PLAYER_ID : PLAYER_ID;
   const rate = parseNumber(ui.initialRate.value, 1);
   const exitOnEnd = ui.exitOnEnd.checked;
   const loopOnEnd = exitOnEnd ? false : ui.loopOnEnd.checked;
 
   setStatus('initialising...');
+  ui.playerMode.disabled = true;
   const options = { mode, url, playerId: PLAYER_ID, componentTag: COMPONENT_SELECTOR, rate, exitOnEnd, loopOnEnd };
   if (mode === 'embedded') {
     // The card must be visible to measure the space the embedded player can use.
@@ -268,7 +277,7 @@ const destroyPlayer = async () => {
 const playVideo = async () => {
   if (!ensureReady('play')) return;
   try {
-    const result = await VideoPlayer.play({ playerId: PLAYER_ID });
+    const result = await VideoPlayer.play({ playerId: activePlayerId });
     log('Play command sent.', result);
   } catch (error) {
     log('Failed to play video', error);
@@ -278,7 +287,7 @@ const playVideo = async () => {
 const pauseVideo = async () => {
   if (!ensureReady('pause')) return;
   try {
-    const result = await VideoPlayer.pause({ playerId: PLAYER_ID });
+    const result = await VideoPlayer.pause({ playerId: activePlayerId });
     log('Pause command sent.', result);
   } catch (error) {
     log('Failed to pause video', error);
@@ -299,7 +308,7 @@ const seekTo = async () => {
   if (!ensureReady('seek')) return;
   const seconds = Math.max(0, parseNumber(ui.seekSeconds.value, 0));
   try {
-    const result = await VideoPlayer.setCurrentTime({ playerId: PLAYER_ID, seektime: seconds });
+    const result = await VideoPlayer.setCurrentTime({ playerId: activePlayerId, seektime: seconds });
     log(`Sought to ${seconds}s.`, result);
   } catch (error) {
     log('Failed to seek video', error);
@@ -310,7 +319,7 @@ const setPlaybackRate = async () => {
   if (!ensureReady('set playback rate')) return;
   const rate = parseNumber(ui.rateSelect.value, 1);
   try {
-    const result = await VideoPlayer.setRate({ playerId: PLAYER_ID, rate });
+    const result = await VideoPlayer.setRate({ playerId: activePlayerId, rate });
     log(`Playback rate set to ${rate}x.`, result);
   } catch (error) {
     log('Failed to update playback rate', error);
@@ -321,7 +330,7 @@ const setVolume = async () => {
   if (!ensureReady('set volume')) return;
   const volume = Math.min(1, Math.max(0, parseNumber(ui.volumeLevel.value, 0.5)));
   try {
-    const result = await VideoPlayer.setVolume({ playerId: PLAYER_ID, volume });
+    const result = await VideoPlayer.setVolume({ playerId: activePlayerId, volume });
     log(`Volume set to ${volume}.`, result);
   } catch (error) {
     log('Failed to update volume', error);
@@ -331,7 +340,7 @@ const setVolume = async () => {
 const mute = async () => {
   if (!ensureReady('mute')) return;
   try {
-    const result = await VideoPlayer.setMuted({ playerId: PLAYER_ID, muted: true });
+    const result = await VideoPlayer.setMuted({ playerId: activePlayerId, muted: true });
     log('Mute requested.', result);
   } catch (error) {
     log('Failed to mute video', error);
@@ -341,7 +350,7 @@ const mute = async () => {
 const unmute = async () => {
   if (!ensureReady('unmute')) return;
   try {
-    const result = await VideoPlayer.setMuted({ playerId: PLAYER_ID, muted: false });
+    const result = await VideoPlayer.setMuted({ playerId: activePlayerId, muted: false });
     log('Unmute requested.', result);
   } catch (error) {
     log('Failed to unmute video', error);
@@ -351,7 +360,7 @@ const unmute = async () => {
 const reportCurrentTime = async () => {
   if (!ensureReady('get current time')) return;
   try {
-    const result = await VideoPlayer.getCurrentTime({ playerId: PLAYER_ID });
+    const result = await VideoPlayer.getCurrentTime({ playerId: activePlayerId });
     log('Current playback position', result);
   } catch (error) {
     log('Failed to read current time', error);
@@ -361,7 +370,7 @@ const reportCurrentTime = async () => {
 const reportDuration = async () => {
   if (!ensureReady('get duration')) return;
   try {
-    const result = await VideoPlayer.getDuration({ playerId: PLAYER_ID });
+    const result = await VideoPlayer.getDuration({ playerId: activePlayerId });
     log('Video duration', result);
   } catch (error) {
     log('Failed to read duration', error);
@@ -371,7 +380,7 @@ const reportDuration = async () => {
 const reportVolume = async () => {
   if (!ensureReady('get volume')) return;
   try {
-    const result = await VideoPlayer.getVolume({ playerId: PLAYER_ID });
+    const result = await VideoPlayer.getVolume({ playerId: activePlayerId });
     log('Current volume', result);
   } catch (error) {
     log('Failed to read volume', error);
@@ -381,7 +390,7 @@ const reportVolume = async () => {
 const reportRate = async () => {
   if (!ensureReady('get playback rate')) return;
   try {
-    const result = await VideoPlayer.getRate({ playerId: PLAYER_ID });
+    const result = await VideoPlayer.getRate({ playerId: activePlayerId });
     log('Current playback rate', result);
   } catch (error) {
     log('Failed to read playback rate', error);
@@ -440,6 +449,7 @@ if (IS_NATIVE) {
   ui.playerMode.querySelector('option[value="embedded"]').disabled = true;
 } else {
   ui.playerMode.value = 'embedded';
+  ui.videoUrl.value = WEB_DEFAULT_URL;
 }
 applyModeUi();
 toggleControls(false);
