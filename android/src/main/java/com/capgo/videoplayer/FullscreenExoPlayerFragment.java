@@ -2016,6 +2016,19 @@ public class FullscreenExoPlayerFragment extends Fragment {
         if (userSelectedResizeMode || config == null) {
             return;
         }
-        applyResizeMode(ResizeModeControl.automatic(config.screenWidthDp, config.screenHeightDp));
+        int widthDp = config.screenWidthDp;
+        int heightDp = config.screenHeightDp;
+        // screenWidthDp/screenHeightDp exclude the system bars, while the fullscreen player can draw
+        // under them (edge-to-edge hosts before Android 15). Use the whole window when it is known.
+        Activity activity = getActivity();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && activity != null) {
+            android.graphics.Rect bounds = activity.getWindowManager().getCurrentWindowMetrics().getBounds();
+            float density = getResources().getDisplayMetrics().density;
+            if (bounds.width() > 0 && bounds.height() > 0 && density > 0) {
+                widthDp = Math.round(bounds.width() / density);
+                heightDp = Math.round(bounds.height() / density);
+            }
+        }
+        applyResizeMode(ResizeModeControl.automatic(widthDp, heightDp));
     }
 }
