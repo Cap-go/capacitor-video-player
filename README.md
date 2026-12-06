@@ -73,10 +73,10 @@ No plugin API was removed: the JavaScript API of v9 is the same as v8.
 
 ## Foldables, tablets and split screen
 
-The video, the player controls and the overlay buttons re-lay out when the device folds or unfolds, and playback continues.
+On iOS and Android, the video, the player controls and the overlay buttons re-lay out when the device folds or unfolds, and playback continues. On the web, the fullscreen overlay is sized when the player starts.
 
 - **iPhone Duo**: tested on the iPhone Duo simulator (iOS 27.2) on the folded cover screen, the unfolded inner screen, and through a live fold and unfold.
-- **Android foldables (Galaxy Z Fold, Pixel Fold), tablets and multi-window**: the resize mode is recomputed from the current window on every configuration change, so a near-square unfolded screen fits the video instead of cropping it.
+- **Android foldables (Galaxy Z Fold, Pixel Fold), tablets and multi-window**: while the resize mode is automatic, it is recomputed from the current window on every configuration change: FIT on portrait and near-square windows such as an unfolded screen, FILL on wide landscape windows. Once the user picks a resize mode, that choice is kept.
 
 ## Install
 
