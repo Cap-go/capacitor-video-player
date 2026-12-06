@@ -32,16 +32,6 @@
         background: #f5f5f5;
         color: #1f1f1f;
       }
-      @media (prefers-color-scheme: dark) {
-        body {
-          background: #111;
-          color: #f5f5f5;
-        }
-        .card {
-          background: #1c1c1c;
-          box-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
-        }
-      }
       main {
         max-width: 960px;
         margin: 0 auto;
@@ -102,9 +92,6 @@
         border: 1px solid rgba(60, 60, 60, 0.35);
         color: inherit;
       }
-      button + button {
-        margin-left: 8px;
-      }
       button[disabled] {
         opacity: 0.45;
         cursor: not-allowed;
@@ -126,8 +113,17 @@
         align-items: center;
         gap: 8px;
       }
+      [hidden] {
+        display: none !important;
+      }
+      .hint {
+        font-size: 0.9rem;
+        opacity: 0.75;
+        margin-bottom: 16px;
+      }
       #embedded-player {
         width: 100%;
+        max-width: 100%;
         min-height: 220px;
         display: flex;
         align-items: center;
@@ -149,6 +145,22 @@
         white-space: pre-wrap;
         word-break: break-word;
       }
+      /* Keep the dark overrides last so they win over the light .card and button rules. */
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #111;
+          color: #f5f5f5;
+        }
+        .card {
+          background: #1c1c1c;
+          box-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+        }
+        input,
+        select,
+        button.secondary {
+          border-color: rgba(255, 255, 255, 0.25);
+        }
+      }
     </style>
   </head>
   <body>
@@ -165,15 +177,22 @@
             <label for="videoUrl">Video URL</label>
             <input
               id="videoUrl"
-              value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+              value="https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8"
             />
           </div>
           <div>
-            <label for="videoWidth">Width (px)</label>
+            <label for="playerMode">Player Mode</label>
+            <select id="playerMode">
+              <option value="fullscreen">Fullscreen (native player)</option>
+              <option value="embedded">Embedded (web only)</option>
+            </select>
+          </div>
+          <div class="embedded-only">
+            <label for="videoWidth">Max Width (px)</label>
             <input id="videoWidth" type="number" value="640" min="200" max="1920" />
           </div>
-          <div>
-            <label for="videoHeight">Height (px)</label>
+          <div class="embedded-only">
+            <label for="videoHeight">Max Height (px)</label>
             <input id="videoHeight" type="number" value="360" min="150" max="1080" />
           </div>
           <div>
@@ -197,6 +216,7 @@
             Loop if exit disabled
           </label>
         </div>
+        <p id="modeHint" class="hint"></p>
         <div class="controls-row">
           <button id="initButton">Initialise Player</button>
           <button id="destroyButton" class="secondary" disabled>Destroy Player</button>

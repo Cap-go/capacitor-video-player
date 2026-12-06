@@ -230,6 +230,24 @@ enum VideoPlayerCastOverlayLayout {
         playerViewController.contentOverlayView
     }
 
+    /// Safe area the overlay buttons are pinned to.
+    ///
+    /// `contentOverlayView` reports zero safe-area insets, so buttons pinned to its own guide sit
+    /// under the status bar, notch or the iPhone Duo cover camera. The player view controller's
+    /// root view carries the real window insets and updates them on rotation, fold and unfold.
+    /// Returns nil until AVKit has placed the overlay inside that root view, because constraints
+    /// across views without a common ancestor raise an exception.
+    static func safeAreaGuide(
+        for playerViewController: AVPlayerViewController,
+        overlayView: UIView
+    ) -> UILayoutGuide? {
+        guard playerViewController.isViewLoaded,
+              overlayView.isDescendant(of: playerViewController.view) else {
+            return nil
+        }
+        return playerViewController.view.safeAreaLayoutGuide
+    }
+
     /// Cast uses the top trailing slot; chapter stacks below when Cast overlay is enabled.
     static func chapterButtonTopOffset(chromecastEnabled: Bool) -> CGFloat {
         guard chromecastEnabled else {
