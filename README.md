@@ -205,6 +205,16 @@ Test PiP on a physical iPhone (the Simulator does not support Picture in Picture
 
 ## API
 
+<!-- capgo-related-plugins:start -->
+## Related Capgo Plugins
+
+### Related & complementary Capgo plugins
+
+- [`@capgo/capacitor-ffmpeg`](https://github.com/Cap-go/capacitor-ffmpeg) ([docs](https://capgo.app/docs/plugins/ffmpeg/)) — General-purpose native video player (local files, MP4, HLS) on iOS, Android, and Web. Pairs with `capacitor-video-thumbnails` for video previews; for platform-specific players see `capacitor-mux-player`, `capacitor-ivs-player`, `capacitor-jw-player`, and `capacitor-youtube-player`.
+- [`@capgo/capacitor-video-thumbnails`](https://github.com/Cap-go/capacitor-video-thumbnails) ([docs](https://capgo.app/docs/plugins/video-thumbnails/)) — Generate preview frames for videos played in `capacitor-video-player` using `capacitor-video-thumbnails`.
+
+<!-- capgo-related-plugins:end -->
+
 <docgen-index>
 
 * [`initPlayer(...)`](#initplayer)
