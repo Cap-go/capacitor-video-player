@@ -203,8 +203,6 @@ On iOS the native player configures `AVAudioSession` for PiP and background play
 
 Test PiP on a physical iPhone (the Simulator does not support Picture in Picture). Setting `audioCategory: 'ambient'` respects the silent switch but silences audio on screen lock; leave it unset or use `playback` for audible background playback.
 
-## API
-
 <!-- capgo-related-plugins:start -->
 ## Related Capgo Plugins
 
@@ -214,6 +212,8 @@ Test PiP on a physical iPhone (the Simulator does not support Picture in Picture
 - [`@capgo/capacitor-video-thumbnails`](https://github.com/Cap-go/capacitor-video-thumbnails) ([docs](https://capgo.app/docs/plugins/video-thumbnails/)) — Generate preview frames for videos played in `capacitor-video-player` using `capacitor-video-thumbnails`.
 
 <!-- capgo-related-plugins:end -->
+
+## API
 
 <docgen-index>
 
