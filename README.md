@@ -52,15 +52,16 @@ Read the full [Capacitor Video Player plugin documentation](https://capgo.app/do
 
 | Plugin version | Capacitor compatibility | Maintained |
 | -------------- | ----------------------- | ---------- |
-| v9.\*.\* | v9.\*.\* | ✅ |
+| v10.\*.\* | v9.\*.\* | ✅ |
+| v9.\*.\* | v8.\*.\* | On demand |
 | v8.\*.\* | v8.\*.\* | On demand |
 | v7.\*.\*       | v7.\*.\*                | On demand   |
 | v6.\*.\*       | v6.\*.\*                | ❌          |
 | v5.\*.\*       | v5.\*.\*                | ❌          |
 
-> **Note:** The major version of this plugin follows the major version of Capacitor. Use the version that matches your Capacitor installation (e.g., plugin v9 for Capacitor 9). Only the latest major version is actively maintained.
+> **Note:** Use the plugin version that matches your Capacitor installation in the table above (plugin v10 for Capacitor 9). Only the latest major version is actively maintained.
 
-Upgrading an existing app from v8? Read [Migrating from v8 to v9](#migrating-from-v8-to-v9) before you run the install command, because v9 needs Capacitor 9 installed in the same step.
+Moving an existing app to Capacitor 9? Plugin v10 is the release that targets Capacitor 9 (v9 releases declare `@capacitor/core >=8.0.0`), so read [Migrating to Capacitor 9 (plugin v10)](#migrating-from-v8-to-v9) before you run the install command.
 
 ### iOS minimum version
 
@@ -202,18 +203,20 @@ On iOS the native player configures `AVAudioSession` for PiP and background play
 
 Test PiP on a physical iPhone (the Simulator does not support Picture in Picture). Setting `audioCategory: 'ambient'` respects the silent switch but silences audio on screen lock; leave it unset or use `playback` for audible background playback.
 
-## Migrating from v8 to v9
+<a id="migrating-from-v8-to-v9"></a>
 
-v9 of `@capgo/capacitor-video-player` targets Capacitor 9. Update Capacitor and this plugin together, then sync the native projects:
+## Migrating to Capacitor 9 (plugin v10)
+
+v10 of `@capgo/capacitor-video-player` targets Capacitor 9 (v9 releases target Capacitor 8). Update Capacitor and this plugin together, then sync the native projects:
 
 ```bash
-npm install @capacitor/core@^9.0.0 @capacitor/cli@^9.0.0 @capacitor/ios@^9.0.0 @capacitor/android@^9.0.0 @capgo/capacitor-video-player@^9.0.0
+npm install @capacitor/core@^9.0.0 @capacitor/cli@^9.0.0 @capacitor/ios@^9.0.0 @capacitor/android@^9.0.0 @capgo/capacitor-video-player@^10.0.0
 npx cap sync
 ```
 
 Capacitor 9 needs Node.js 24+, iOS 16+ (Xcode 27) and Android minSdk 26 / compileSdk 37. Follow the official [Capacitor 9 update guide](https://capacitorjs.com/docs/updating/9-0) for the app side changes.
 
-No plugin API was removed: the JavaScript API of v9 is the same as v8.
+No plugin API was removed: the JavaScript API of v10 is the same as v9.
 
 <!-- capgo-related-plugins:start -->
 ## Related Capgo Plugins
