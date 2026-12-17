@@ -1,6 +1,10 @@
-# @capgo/capacitor-video-player
+# Capacitor Video Player Plugin: Native Fullscreen Video for iOS and Android
+
+<a id="capgocapacitor-video-player"></a>
 
 Play videos in a native fullscreen player in your Capacitor app, with subtitles, picture in picture and Chromecast support.
+
+`@capgo/capacitor-video-player` is a Capacitor plugin for iOS, Android and Web, usable in Ionic and plain Capacitor apps. It plays videos in a native fullscreen player on iOS and Android and in an embedded player on the web, with subtitles, picture in picture, DRM playback (FairPlay on iOS, Widevine on Android) and Chromecast.
 
 <a href="https://capgo.app/?ref=plugin_video_player"><img src="https://capgo.app/readme-banner.svg?repo=Cap-go/capacitor-video-player" alt="Capgo - Build Capacitor apps with AI, ship updates instantly" /></a>
 
@@ -40,36 +44,28 @@ We build, improve and fix our plugins with heavy use of AI, so issues usually ge
 
 ## Documentation
 
-The most complete doc is available here: https://capgo.app/docs/plugins/video-player/
+Read the full [Capacitor Video Player plugin documentation](https://capgo.app/docs/plugins/video-player/) on the Capgo docs, or start with the [Capacitor Video Player getting started guide](https://capgo.app/docs/plugins/video-player/getting-started/).
 
-## Compatibility
+<a id="compatibility"></a>
+
+## Capacitor version compatibility
 
 | Plugin version | Capacitor compatibility | Maintained |
 | -------------- | ----------------------- | ---------- |
-| v9.\*.\* | v9.\*.\* | ✅ |
+| v10.\*.\* | v9.\*.\* | ✅ |
+| v9.\*.\* | v8.\*.\* | On demand |
 | v8.\*.\* | v8.\*.\* | On demand |
 | v7.\*.\*       | v7.\*.\*                | On demand   |
 | v6.\*.\*       | v6.\*.\*                | ❌          |
 | v5.\*.\*       | v5.\*.\*                | ❌          |
 
-> **Note:** The major version of this plugin follows the major version of Capacitor. Use the version that matches your Capacitor installation (e.g., plugin v9 for Capacitor 9). Only the latest major version is actively maintained.
+> **Note:** Use the plugin version that matches your Capacitor installation in the table above (plugin v10 for Capacitor 9). Only the latest major version is actively maintained.
+
+Moving an existing app to Capacitor 9? Plugin v10 is the release that targets Capacitor 9 (v9 releases declare `@capacitor/core >=8.0.0`), so read [Migrating to Capacitor 9 (plugin v10)](#migrating-from-v8-to-v9) before you run the install command.
 
 ### iOS minimum version
 
 This plugin targets **iOS 16.0** or later in its CocoaPods spec and Swift Package Manager manifest. Google Cast SDK **4.8.6** (bundled for iOS Chromecast) also requires iOS 16. Set `IPHONEOS_DEPLOYMENT_TARGET` to at least **16.0** in your Xcode project before `pod install` or SPM resolution. Capacitor 8 app templates may still default to iOS 15; raise the deployment target when you update to a release that ships Cast SDK 4.8.6.
-
-## Migrating from v8 to v9
-
-v9 of `@capgo/capacitor-video-player` targets Capacitor 9. Update Capacitor and this plugin together, then sync the native projects:
-
-```bash
-npm install @capacitor/core@^9.0.0 @capacitor/cli@^9.0.0 @capacitor/ios@^9.0.0 @capacitor/android@^9.0.0 @capgo/capacitor-video-player@^9.0.0
-npx cap sync
-```
-
-Capacitor 9 needs Node.js 24+, iOS 16+ (Xcode 27) and Android minSdk 26 / compileSdk 37. Follow the official [Capacitor 9 update guide](https://capacitorjs.com/docs/updating/9-0) for the app side changes.
-
-No plugin API was removed: the JavaScript API of v9 is the same as v8.
 
 ## Foldables, tablets and split screen
 
@@ -78,7 +74,9 @@ On iOS and Android, the video, the player controls and the overlay buttons re-la
 - **iPhone Duo**: tested on the iPhone Duo simulator (iOS 27.2) on the folded cover screen, the unfolded inner screen, and through a live fold and unfold.
 - **Android foldables (Galaxy Z Fold, Pixel Fold), tablets and multi-window**: while the resize mode is automatic, it is recomputed from the current window on every configuration change: FIT on portrait and near-square windows such as an unfolded screen, FILL on wide landscape windows. Once the user picks a resize mode, that choice is kept.
 
-## Install
+<a id="install"></a>
+
+## Install the Capacitor Video Player plugin
 
 You can use our AI-Assisted Setup to install the plugin. Add the Capgo skills to your AI tool using the following command:
 
@@ -127,7 +125,9 @@ await VideoPlayer.initPlayer({
 });
 ```
 
-## Supported Features
+<a id="supported-features"></a>
+
+## Supported features on iOS, Android and Web
 
 | Feature                        | iOS | Android | Web |
 | ------------------------------ | --- | ------- | --- |
@@ -203,6 +203,21 @@ On iOS the native player configures `AVAudioSession` for PiP and background play
 
 Test PiP on a physical iPhone (the Simulator does not support Picture in Picture). Setting `audioCategory: 'ambient'` respects the silent switch but silences audio on screen lock; leave it unset or use `playback` for audible background playback.
 
+<a id="migrating-from-v8-to-v9"></a>
+
+## Migrating to Capacitor 9 (plugin v10)
+
+v10 of `@capgo/capacitor-video-player` targets Capacitor 9 (v9 releases target Capacitor 8). Update Capacitor and this plugin together, then sync the native projects:
+
+```bash
+npm install @capacitor/core@^9.0.0 @capacitor/cli@^9.0.0 @capacitor/ios@^9.0.0 @capacitor/android@^9.0.0 @capgo/capacitor-video-player@^10.0.0
+npx cap sync
+```
+
+Capacitor 9 needs Node.js 24+, iOS 16+ (Xcode 27) and Android minSdk 26 / compileSdk 37. Follow the official [Capacitor 9 update guide](https://capacitorjs.com/docs/updating/9-0) for the app side changes.
+
+No plugin API was removed: the JavaScript API of v10 is the same as v9.
+
 <!-- capgo-related-plugins:start -->
 ## Related Capgo Plugins
 
@@ -213,7 +228,9 @@ Test PiP on a physical iPhone (the Simulator does not support Picture in Picture
 
 <!-- capgo-related-plugins:end -->
 
-## API
+<a id="api"></a>
+
+## Capacitor Video Player plugin API
 
 <docgen-index>
 
