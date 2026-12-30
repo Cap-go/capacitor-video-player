@@ -63,7 +63,7 @@ This plugin targets **iOS 16.0** or later in its CocoaPods spec and Swift Packag
 v9 of `@capgo/capacitor-video-player` targets Capacitor 9. Update Capacitor and this plugin together, then sync the native projects:
 
 ```bash
-npm install @capacitor/core@^9.0.0 @capacitor/cli@^9.0.0 @capacitor/ios@^9.0.0 @capacitor/android@^9.0.0 @capgo/capacitor-video-player@^9.0.0
+npm install @capacitor/core@^9.0.0 @capacitor/cli@^9.0.0 @capacitor/ios@^9.0.0 @capacitor/android@^9.0.0 @capgo/capacitor-video-player@^9.0.0 @capgo/capacitor-native-surface@^9.0.0
 npx cap sync
 ```
 
@@ -95,9 +95,11 @@ Use the `capacitor-plugins` skill from `cap-go/capacitor-skills` to install the 
 If you prefer Manual Setup, install the plugin by running the following commands and follow the platform-specific instructions below:
 
 ```bash
-bun add @capgo/capacitor-video-player
+bun add @capgo/capacitor-video-player @capgo/capacitor-native-surface
 bunx cap sync
 ```
+
+For inline playback, install native-surface as a direct app dependency before syncing so Capacitor registers its bridge.
 
 ## iOS Chromecast setup
 

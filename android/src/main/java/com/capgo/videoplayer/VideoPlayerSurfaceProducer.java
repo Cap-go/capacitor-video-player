@@ -17,9 +17,6 @@ import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player;
-import com.google.android.exoplayer2.source.DefaultMediaSourceFactory;
-import com.google.android.exoplayer2.upstream.DefaultDataSource;
-import com.google.android.exoplayer2.upstream.DefaultHttpDataSource;
 import com.google.android.exoplayer2.video.VideoFrameMetadataListener;
 import java.util.Collections;
 import java.util.HashMap;
@@ -39,6 +36,16 @@ import org.json.JSONObject;
  * Binds {@link ExoPlayer} directly to the hardware MediaCodec {@code inputSurface} with zero pixel copy.
  */
 public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
+
+    // Accessed only on the main looper, like the players themselves.
+    private static final java.util.Set<VideoPlayerSurfaceProducer> activeProducers = new java.util.HashSet<>();
+
+    static boolean pauseAll() {
+        for (VideoPlayerSurfaceProducer producer : activeProducers) {
+            if (producer.player != null) producer.player.pause();
+        }
+        return !activeProducers.isEmpty();
+    }
 
     private static final String TAG = "VideoPlayerSurface";
     public static final String PRODUCER_TYPE = "video-player";
@@ -120,6 +127,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
     public void stop() {
         running.set(false);
         runOnMainSync(() -> {
+            activeProducers.remove(this);
             ExoPlayer active = player;
             player = null;
             if (active != null) {
@@ -176,11 +184,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
     ) {
         ExoPlayer.Builder builder = new ExoPlayer.Builder(ctx);
         if (headers != null && !headers.isEmpty()) {
-            DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setDefaultRequestProperties(headers);
-            DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(ctx, httpFactory);
-            builder.setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory));
+            builder.setMediaSourceFactory(SurfaceMediaSource.create(ctx, url, headers));
         }
 
         ExoPlayer exoPlayer = builder.build();
@@ -191,6 +195,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
         exoPlayer.setPlaybackParameters(new PlaybackParameters(currentRate));
 
         this.player = exoPlayer;
+        activeProducers.add(this);
         this.onFrameSubmitted = frameCallback;
 
         if (!url.isEmpty()) {
@@ -300,7 +305,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
             if (!running.get()) {
                 return;
             }
-            if (nextHeaders != null && inputSurface != null && onFrameSubmitted != null) {
+            if ((nextHeaders != null || resolvedHeaders != null) && inputSurface != null && onFrameSubmitted != null) {
                 Context ctx = resolveContext();
                 if (ctx != null) {
                     ExoPlayer previous = player;
@@ -431,7 +436,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
                 String key = keys.next();
                 headers.put(key, obj.optString(key, ""));
             }
-            return headers.isEmpty() ? null : headers;
+            return headers;
         } catch (Throwable ignored) {
             return null;
         }

@@ -1,10 +1,10 @@
 import { Capacitor } from '@capacitor/core';
-import {
+import type {
   NativeSurfaceClient,
   NativeViewController,
-  type NativeViewPlacement,
-  type SendSurfaceCommandResult,
-  type SurfaceTelemetry,
+  NativeViewPlacement,
+  SendSurfaceCommandResult,
+  SurfaceTelemetry,
 } from '@capgo/capacitor-native-surface';
 
 import type { DrmOptions } from './definitions';
@@ -146,7 +146,7 @@ export interface VideoPlayerSurfaceOptions {
    */
   bitrate?: number;
   /**
-   * Prefer OffscreenCanvas Web Worker decoding in Mode A `'canvas'` streaming.
+   * Prefer worker decoding for managed canvases. Caller-owned canvases stay reusable on the main thread.
    *
    * @default true
    */
@@ -188,6 +188,10 @@ export interface VideoPlayerSurfaceOptions {
   onError?: (error: Error) => void;
 }
 
+function assertSuccess(response: { result?: boolean; message?: string }): void {
+  if (response.result === false) throw new Error(response.message || 'Video player command failed');
+}
+
 function clampVolume(value: number): number {
   return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1;
 }
@@ -220,6 +224,7 @@ export class VideoPlayerSurface {
   private webVideo: HTMLVideoElement | null = null;
   private webRaf: number | null = null;
 
+  private lifecycle: Promise<void> = Promise.resolve();
   private _running = false;
   private _url: string;
   private _autoplay: boolean;
@@ -250,22 +255,40 @@ export class VideoPlayerSurface {
   /**
    * Starts the Mode A GPU-to-Canvas video stream or mounts the Mode B native video view.
    */
-  public async start(): Promise<void> {
+  public start(): Promise<void> {
+    return this.enqueue(() => this.startInternal());
+  }
+
+  private enqueue(operation: () => Promise<void>): Promise<void> {
+    const result = this.lifecycle.then(operation);
+    this.lifecycle = result.catch(() => undefined);
+    return result;
+  }
+
+  private async startInternal(): Promise<void> {
     if (this._running) {
       return;
     }
     this._running = true;
 
-    const nativeOptions = this.buildNativeOptions();
+    try {
+      const nativeOptions = this.buildNativeOptions();
 
-    if (!Capacitor.isNativePlatform()) {
-      await this.startWebFallback();
-      return;
-    }
+      if (!Capacitor.isNativePlatform()) {
+        await this.startWebFallback();
+        return;
+      }
 
-    if (this.mode === 'same-layer') {
-      try {
-        const controller = new NativeViewController(this.element, {
+      // Script-tag consumers provide the native-surface IIFE global.
+      const runtime = globalThis as typeof globalThis & {
+        capacitorNativeSurface?: {
+          NativeSurfaceClient: typeof NativeSurfaceClient;
+          NativeViewController: typeof NativeViewController;
+        };
+      };
+      const surfaceRuntime = runtime.capacitorNativeSurface ?? (await import('@capgo/capacitor-native-surface'));
+      if (this.mode === 'same-layer') {
+        const controller = new surfaceRuntime.NativeViewController(this.element, {
           surfaceId: this.surfaceId,
           viewType: 'video-player-view',
           placement: this.options.placement ?? 'same-layer',
@@ -274,17 +297,10 @@ export class VideoPlayerSurface {
         });
         this.viewController = controller;
         this.resolvedPlacement = await controller.mount();
-      } catch (error) {
-        this._running = false;
-        this.viewController = null;
-        throw error;
+        return;
       }
-      return;
-    }
-
-    try {
       const canvas = this.resolveCanvasElement();
-      const client = new NativeSurfaceClient(canvas, {
+      const client = new surfaceRuntime.NativeSurfaceClient(canvas, {
         surfaceId: this.surfaceId,
         producer: 'video-player',
         width: this.options.width,
@@ -292,7 +308,7 @@ export class VideoPlayerSurface {
         fps: this.options.fps ?? 60,
         bitrate: this.options.bitrate ?? 12_000_000,
         alpha: false,
-        useWorker: this.options.useWorker ?? true,
+        useWorker: this.managedCanvas !== null && (this.options.useWorker ?? true),
         forwardInput: this.options.forwardInput ?? false,
         autoResize: this.options.autoResize ?? false,
         options: nativeOptions,
@@ -302,9 +318,7 @@ export class VideoPlayerSurface {
       this.client = client;
       await client.start();
     } catch (error) {
-      this._running = false;
-      this.client = null;
-      this.cleanupManagedCanvas();
+      await this.stopInternal().catch(() => undefined);
       throw error;
     }
   }
@@ -312,23 +326,23 @@ export class VideoPlayerSurface {
   /**
    * Stops playback and tears down the active Mode A stream, Mode B native view, or web fallback.
    */
-  public async stop(): Promise<void> {
+  public stop(): Promise<void> {
+    return this.enqueue(() => this.stopInternal());
+  }
+
+  private async stopInternal(): Promise<void> {
     this._running = false;
 
-    if (this.client) {
-      const activeClient = this.client;
+    try {
+      await this.client?.stop();
+      await this.viewController?.unmount();
+    } finally {
       this.client = null;
-      await activeClient.stop();
-    }
-
-    if (this.viewController) {
-      const activeController = this.viewController;
       this.viewController = null;
-      await activeController.unmount();
+      this.resolvedPlacement = undefined;
+      this.stopWebFallback();
+      this.cleanupManagedCanvas();
     }
-
-    this.stopWebFallback();
-    this.cleanupManagedCanvas();
   }
 
   /**
@@ -340,7 +354,7 @@ export class VideoPlayerSurface {
       return;
     }
     if (this.viewController && Capacitor.isNativePlatform()) {
-      await VideoPlayer.play({ playerId: this.surfaceId });
+      assertSuccess(await VideoPlayer.play({ playerId: this.surfaceId }));
       return;
     }
     if (this.webVideo) {
@@ -357,7 +371,7 @@ export class VideoPlayerSurface {
       return;
     }
     if (this.viewController && Capacitor.isNativePlatform()) {
-      await VideoPlayer.pause({ playerId: this.surfaceId });
+      assertSuccess(await VideoPlayer.pause({ playerId: this.surfaceId }));
       return;
     }
     if (this.webVideo) {
@@ -376,7 +390,7 @@ export class VideoPlayerSurface {
       return;
     }
     if (this.viewController && Capacitor.isNativePlatform()) {
-      await VideoPlayer.setCurrentTime({ playerId: this.surfaceId, seektime: safeSeconds });
+      assertSuccess(await VideoPlayer.setCurrentTime({ playerId: this.surfaceId, seektime: safeSeconds }));
       return;
     }
     if (this.webVideo) {
@@ -396,7 +410,7 @@ export class VideoPlayerSurface {
       return;
     }
     if (this.viewController && Capacitor.isNativePlatform()) {
-      await VideoPlayer.setVolume({ playerId: this.surfaceId, volume: clamped });
+      assertSuccess(await VideoPlayer.setVolume({ playerId: this.surfaceId, volume: clamped }));
       return;
     }
     if (this.webVideo) {
@@ -416,7 +430,7 @@ export class VideoPlayerSurface {
       return;
     }
     if (this.viewController && Capacitor.isNativePlatform()) {
-      await VideoPlayer.setMuted({ playerId: this.surfaceId, muted: nextMuted });
+      assertSuccess(await VideoPlayer.setMuted({ playerId: this.surfaceId, muted: nextMuted }));
       return;
     }
     if (this.webVideo) {
@@ -436,10 +450,11 @@ export class VideoPlayerSurface {
       return;
     }
     if (this.viewController && Capacitor.isNativePlatform()) {
-      await VideoPlayer.setRate({ playerId: this.surfaceId, rate: clamped });
+      assertSuccess(await VideoPlayer.setRate({ playerId: this.surfaceId, rate: clamped }));
       return;
     }
     if (this.webVideo) {
+      this.webVideo.defaultPlaybackRate = clamped;
       this.webVideo.playbackRate = clamped;
     }
   }
@@ -447,7 +462,11 @@ export class VideoPlayerSurface {
   /**
    * Loads a new video URL into the active surface.
    */
-  public async load(url: string, options: VideoPlayerSurfaceLoadOptions = {}): Promise<void> {
+  public load(url: string, options: VideoPlayerSurfaceLoadOptions = {}): Promise<void> {
+    return this.enqueue(() => this.loadInternal(url, options));
+  }
+
+  private async loadInternal(url: string, options: VideoPlayerSurfaceLoadOptions): Promise<void> {
     const autoplay = options.autoplay ?? true;
     this._url = url;
     this._autoplay = autoplay;
@@ -460,7 +479,7 @@ export class VideoPlayerSurface {
         url,
         autoplay: String(autoplay),
       };
-      if (options.headers && Object.keys(options.headers).length > 0) {
+      if (options.headers !== undefined) {
         payload.headers = JSON.stringify(options.headers);
       }
       await this.client.sendCommand('load', payload);
@@ -468,16 +487,8 @@ export class VideoPlayerSurface {
     }
 
     if (this.viewController && Capacitor.isNativePlatform()) {
-      await this.viewController.unmount();
-      const controller = new NativeViewController(this.element, {
-        surfaceId: this.surfaceId,
-        viewType: 'video-player-view',
-        placement: this.options.placement ?? 'same-layer',
-        scrollContainer: this.options.scrollContainer,
-        options: this.buildNativeOptions(),
-      });
-      this.viewController = controller;
-      this.resolvedPlacement = await controller.mount();
+      await this.stopInternal();
+      await this.startInternal();
       return;
     }
 
@@ -485,7 +496,7 @@ export class VideoPlayerSurface {
       this.webVideo.src = url;
       this.webVideo.load();
       if (autoplay) {
-        await this.webVideo.play().catch(() => undefined);
+        void this.webVideo.play().catch(() => undefined);
       }
     }
   }
@@ -518,6 +529,7 @@ export class VideoPlayerSurface {
         VideoPlayer.getMuted({ playerId: this.surfaceId }),
         VideoPlayer.getRate({ playerId: this.surfaceId }),
       ]);
+      [playingRes, timeRes, durationRes, volumeRes, mutedRes, rateRes].forEach(assertSuccess);
       const duration = typeof durationRes.value === 'number' ? durationRes.value : 0;
       return {
         playing: Boolean(playingRes.value),
@@ -604,7 +616,7 @@ export class VideoPlayerSurface {
     if (this.options.resizeMode) {
       opts.resizeMode = this.options.resizeMode;
     }
-    if (this._headers && Object.keys(this._headers).length > 0) {
+    if (this._headers !== undefined) {
       opts.headers = JSON.stringify(this._headers);
     }
     const fairplay = this.options.drm?.fairplay;
@@ -650,8 +662,10 @@ export class VideoPlayerSurface {
     video.loop = this._loop;
     video.muted = this._muted;
     video.volume = this._volume;
+    video.defaultPlaybackRate = this._rate;
     video.playbackRate = this._rate;
-    video.crossOrigin = 'anonymous';
+    if (this.mode === 'canvas') video.crossOrigin = 'anonymous';
+    video.onerror = () => this.options.onError?.(new Error(video.error?.message || 'Video playback failed'));
     if (this._url) {
       video.src = this._url;
     }
@@ -688,7 +702,7 @@ export class VideoPlayerSurface {
     }
 
     if (this._autoplay && this._url) {
-      await video.play().catch(() => undefined);
+      void video.play().catch(() => undefined);
     }
   }
 
@@ -699,6 +713,7 @@ export class VideoPlayerSurface {
     }
     if (this.webVideo) {
       this.webVideo.pause();
+      this.webVideo.onerror = null;
       this.webVideo.removeAttribute('src');
       this.webVideo.load();
       this.webVideo.remove();

@@ -558,17 +558,13 @@ extension VideoPlayerPlugin {
             player.pause()
         }
 
-        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
         DispatchQueue.main.async {
+            #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
             VideoPlayerNativeViewProvider.shared.pauseAll()
+            VideoPlayerSurfaceProducer.pauseAll()
+            #endif
+            call.resolve(["result": true, "method": "stopAllPlayers", "value": true])
         }
-        #endif
-
-        call.resolve([
-            "result": true,
-            "method": "stopAllPlayers",
-            "value": true
-        ])
     }
 
     @objc func showController(_ call: CAPPluginCall) {

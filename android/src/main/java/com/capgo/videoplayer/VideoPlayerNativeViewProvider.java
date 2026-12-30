@@ -11,11 +11,8 @@ import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player;
-import com.google.android.exoplayer2.source.DefaultMediaSourceFactory;
 import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
 import com.google.android.exoplayer2.ui.StyledPlayerView;
-import com.google.android.exoplayer2.upstream.DefaultDataSource;
-import com.google.android.exoplayer2.upstream.DefaultHttpDataSource;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,14 +34,12 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
         final StyledPlayerView playerView;
         float volume;
         boolean muted;
-        float rate;
 
-        MountedEntry(ExoPlayer player, StyledPlayerView playerView, float volume, boolean muted, float rate) {
+        MountedEntry(ExoPlayer player, StyledPlayerView playerView, float volume, boolean muted) {
             this.player = player;
             this.playerView = playerView;
             this.volume = volume;
             this.muted = muted;
-            this.rate = rate;
         }
     }
 
@@ -85,11 +80,7 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
 
         ExoPlayer.Builder builder = new ExoPlayer.Builder(context);
         if (headers != null && !headers.isEmpty()) {
-            DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setDefaultRequestProperties(headers);
-            DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(context, httpFactory);
-            builder.setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory));
+            builder.setMediaSourceFactory(SurfaceMediaSource.create(context, url, headers));
         }
 
         ExoPlayer exoPlayer = builder.build();
@@ -110,7 +101,7 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
             exoPlayer.setPlayWhenReady(autoplay);
         }
 
-        activeViews.put(surfaceId, new MountedEntry(exoPlayer, playerView, volume, muted, rate));
+        activeViews.put(surfaceId, new MountedEntry(exoPlayer, playerView, volume, muted));
         return playerView;
     }
 
@@ -141,7 +132,6 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
     public boolean play(@NonNull String surfaceId) {
         MountedEntry entry = activeViews.get(surfaceId);
         if (entry == null) return false;
-        entry.player.setPlaybackParameters(new PlaybackParameters(entry.rate));
         entry.player.setPlayWhenReady(true);
         entry.player.play();
         return true;
@@ -213,16 +203,17 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
     public boolean setRate(@NonNull String surfaceId, float rate) {
         MountedEntry entry = activeViews.get(surfaceId);
         if (entry == null) return false;
-        entry.rate = VideoPlayerSurfaceProducer.clampRate(rate);
-        entry.player.setPlaybackParameters(new PlaybackParameters(entry.rate));
+        float speed = VideoPlayerSurfaceProducer.clampRate(rate);
+        entry.player.setPlaybackParameters(new PlaybackParameters(speed));
         return true;
     }
 
-    public void pauseAll() {
+    public boolean pauseAll() {
         for (MountedEntry entry : activeViews.values()) {
             entry.player.setPlayWhenReady(false);
             entry.player.pause();
         }
+        return !activeViews.isEmpty();
     }
 
     private static void releaseEntry(@NonNull MountedEntry entry) {

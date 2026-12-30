@@ -42,6 +42,7 @@ public class VideoPlayerSurfaceProducerTest {
 
     @Test
     public void parseHeadersHandlesInvalidInputSafely() {
+        org.junit.Assert.assertEquals(java.util.Collections.emptyMap(), VideoPlayerSurfaceProducer.parseHeaders("{}"));
         assertNull(VideoPlayerSurfaceProducer.parseHeaders(null));
         assertNull(VideoPlayerSurfaceProducer.parseHeaders(""));
         assertNull(VideoPlayerSurfaceProducer.parseHeaders("not-json"));

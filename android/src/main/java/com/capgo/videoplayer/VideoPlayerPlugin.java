@@ -908,9 +908,13 @@ public class VideoPlayerPlugin extends Plugin {
                 public void run() {
                     JSObject ret = new JSObject();
                     ret.put("method", "stopAllPlayers");
-                    VideoPlayerNativeViewProvider.getShared().pauseAll();
+                    boolean paused = VideoPlayerNativeViewProvider.getShared().pauseAll();
+                    paused |= VideoPlayerSurfaceProducer.pauseAll();
                     if (fsFragment != null) {
                         fsFragment.pause();
+                        paused = true;
+                    }
+                    if (paused) {
                         ret.put("result", true);
                         ret.put("value", true);
                         call.resolve(ret);

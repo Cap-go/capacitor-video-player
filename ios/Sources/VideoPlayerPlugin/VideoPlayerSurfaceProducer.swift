@@ -24,6 +24,9 @@ public final class VideoPlayerSurfaceProducer: NSObject, NativeSurfaceProducer {
     private weak var sink: NativeSurfaceSink?
     private var config: NativeSurfaceConfig?
 
+    private static let active = NSHashTable<VideoPlayerSurfaceProducer>.weakObjects()
+    private let audioSession = SurfaceAudioSession()
+    private var wantsPlayback = false
     private var player: AVPlayer?
     private var playerItem: AVPlayerItem?
     private var videoOutput: AVPlayerItemVideoOutput?
@@ -61,7 +64,8 @@ public final class VideoPlayerSurfaceProducer: NSObject, NativeSurfaceProducer {
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self, !self.isSessionStopped() else { return }
-            self.configureAudioSessionIfNeeded(muted: muted)
+            Self.active.add(self)
+            self.audioSession.update(muted: muted)
             self.setupPlayerOnMain(
                 urlString: initialUrl,
                 autoplay: autoplay,
@@ -77,8 +81,9 @@ public final class VideoPlayerSurfaceProducer: NSObject, NativeSurfaceProducer {
         sink = nil
         stateLock.unlock()
 
-        let tearDown = { [weak self] in
-            guard let self = self else { return }
+        let tearDown = {
+            Self.active.remove(self)
+            self.wantsPlayback = false
             self.displayLink?.invalidate()
             self.displayLink = nil
             if let observer = self.endObserver {
@@ -93,6 +98,7 @@ public final class VideoPlayerSurfaceProducer: NSObject, NativeSurfaceProducer {
             self.videoOutput = nil
             self.playerItem = nil
             self.player = nil
+            self.audioSession.release()
         }
 
         if Thread.isMainThread {
@@ -133,12 +139,13 @@ public final class VideoPlayerSurfaceProducer: NSObject, NativeSurfaceProducer {
         headers: [String: String]?,
         fps: Int
     ) {
+        wantsPlayback = autoplay
+        player?.pause()
         detachCurrentItem()
 
         stateLock.lock()
         let volume = currentVolume
         let muted = isMuted
-        let rate = targetRate
         stateLock.unlock()
 
         if let mediaUrl = Self.resolveMediaURL(urlString) {
@@ -218,14 +225,26 @@ public final class VideoPlayerSurfaceProducer: NSObject, NativeSurfaceProducer {
     private func handlePlaybackDidEnd() {
         stateLock.lock()
         let shouldLoop = loopOnEnd
-        let rate = targetRate
         stateLock.unlock()
 
-        guard shouldLoop, !isSessionStopped(), let player = player else { return }
-        player.seek(to: .zero) { [weak self] _ in
-            guard let self = self, !self.isSessionStopped() else { return }
-            self.player?.play()
-            self.player?.rate = rate
+        guard shouldLoop, wantsPlayback, !isSessionStopped(), let player, let item = player.currentItem else { return }
+        player.seek(to: .zero) { [weak self, weak item] finished in
+            DispatchQueue.main.async {
+                guard finished, let self, let item, self.wantsPlayback, !self.isSessionStopped(),
+                      let player = self.player, player.currentItem === item else { return }
+                self.stateLock.lock()
+                let rate = self.targetRate
+                self.stateLock.unlock()
+                player.playImmediately(atRate: rate)
+            }
+        }
+    }
+
+    @MainActor
+    static func pauseAll() {
+        for producer in active.allObjects {
+            producer.wantsPlayback = false
+            producer.player?.pause()
         }
     }
 
@@ -261,20 +280,6 @@ public final class VideoPlayerSurfaceProducer: NSObject, NativeSurfaceProducer {
         }
     }
 
-    private func configureAudioSessionIfNeeded(muted: Bool) {
-        let session = AVAudioSession.sharedInstance()
-        do {
-            if muted {
-                try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-            } else {
-                try session.setCategory(.playback, mode: .moviePlayback, options: [])
-            }
-            try session.setActive(true)
-        } catch {
-            // Non-fatal: continue video decoding even if audio session cannot be updated
-        }
-    }
-
     private func activeSink() -> NativeSurfaceSink? {
         stateLock.lock()
         defer { stateLock.unlock() }
@@ -298,6 +303,7 @@ private extension VideoPlayerSurfaceProducer {
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self, !self.isSessionStopped(), let player = self.player else { return }
+            self.wantsPlayback = true
             player.play()
             player.rate = rate
         }
@@ -310,6 +316,7 @@ private extension VideoPlayerSurfaceProducer {
     func handlePauseCommand() -> [String: Any] {
         DispatchQueue.main.async { [weak self] in
             guard let self = self, !self.isSessionStopped() else { return }
+            self.wantsPlayback = false
             self.player?.pause()
         }
         return ["playing": false]
@@ -354,6 +361,7 @@ private extension VideoPlayerSurfaceProducer {
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self, !self.isSessionStopped() else { return }
+            self.audioSession.update(muted: muted)
             self.player?.isMuted = muted
         }
         return ["muted": muted]
@@ -474,7 +482,7 @@ extension VideoPlayerSurfaceProducer {
         for (key, value) in object {
             headers[key] = "\(value)"
         }
-        return headers.isEmpty ? nil : headers
+        return headers
     }
 
     static func parseBool(_ raw: String?, defaultValue: Bool) -> Bool {

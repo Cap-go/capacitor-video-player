@@ -42,6 +42,8 @@ public final class VideoPlayerNativeViewProvider: NativeViewProvider {
     public let viewType = "video-player-view"
 
     private final class MountedPlayerEntry {
+        let audioSession = SurfaceAudioSession()
+        var wantsPlayback = false
         let player: AVPlayer
         let hostView: VideoPlayerLayerHostView
         var targetRate: Float
@@ -88,6 +90,7 @@ public final class VideoPlayerNativeViewProvider: NativeViewProvider {
         hostView.playerLayer?.player = player
 
         let entry = MountedPlayerEntry(player: player, hostView: hostView, targetRate: rate, loopOnEnd: loop)
+        entry.audioSession.update(muted: player.isMuted)
         configureMedia(for: entry, options: options)
 
         activeEntries[surfaceId] = entry
@@ -136,14 +139,17 @@ public final class VideoPlayerNativeViewProvider: NativeViewProvider {
             object: item,
             queue: .main
         ) { [weak entry] _ in
-            guard let entry = entry, entry.loopOnEnd else { return }
-            entry.player.seek(to: .zero) { _ in
-                entry.player.play()
-                entry.player.rate = entry.targetRate
+            guard let entry, entry.loopOnEnd, entry.wantsPlayback, let item = entry.player.currentItem else { return }
+            entry.player.seek(to: .zero) { [weak entry, weak item] finished in
+                DispatchQueue.main.async {
+                    guard finished, let entry, let item, entry.wantsPlayback, entry.player.currentItem === item else { return }
+                    entry.player.playImmediately(atRate: entry.targetRate)
+                }
             }
         }
 
         let autoplay = (options["autoplay"] ?? "true").lowercased() != "false"
+        entry.wantsPlayback = autoplay
         if autoplay {
             entry.player.play()
             entry.player.rate = entry.targetRate
@@ -156,8 +162,10 @@ public final class VideoPlayerNativeViewProvider: NativeViewProvider {
             NotificationCenter.default.removeObserver(observer)
             entry.endObserver = nil
         }
+        entry.wantsPlayback = false
         entry.player.pause()
         entry.player.replaceCurrentItem(with: nil)
+        entry.audioSession.release()
         entry.hostView.playerLayer?.player = nil
         entry.contentKeySession = nil
         entry.fairPlayDelegate = nil
@@ -192,6 +200,7 @@ extension VideoPlayerNativeViewProvider {
     @MainActor
     public func play(surfaceId: String) -> Bool {
         guard let entry = activeEntries[surfaceId] else { return false }
+        entry.wantsPlayback = true
         entry.player.play()
         entry.player.rate = entry.targetRate
         return true
@@ -200,6 +209,7 @@ extension VideoPlayerNativeViewProvider {
     @MainActor
     public func pause(surfaceId: String) -> Bool {
         guard let entry = activeEntries[surfaceId] else { return false }
+        entry.wantsPlayback = false
         entry.player.pause()
         return true
     }
@@ -247,6 +257,7 @@ extension VideoPlayerNativeViewProvider {
     @MainActor
     public func setMuted(surfaceId: String, muted: Bool) -> Bool {
         guard let entry = activeEntries[surfaceId] else { return false }
+        entry.audioSession.update(muted: muted)
         entry.player.isMuted = muted
         return true
     }
@@ -271,6 +282,7 @@ extension VideoPlayerNativeViewProvider {
     @MainActor
     public func pauseAll() {
         for entry in activeEntries.values {
+            entry.wantsPlayback = false
             entry.player.pause()
         }
     }
