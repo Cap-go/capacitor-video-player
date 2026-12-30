@@ -403,10 +403,10 @@ private extension VideoPlayerSurfaceProducer {
         let headers = Self.parseHeaders(payload["headers"])
 
         stateLock.lock()
-        currentUrl = urlString
-        if let headers {
+        if payload["headers"] != nil || !Self.sameOrigin(currentUrl, urlString) {
             currentHeaders = headers
         }
+        currentUrl = urlString
         let resolvedHeaders = currentHeaders
         let fps = config?.fps ?? 60
         stateLock.unlock()
@@ -472,6 +472,17 @@ private extension VideoPlayerSurfaceProducer {
 // MARK: - Parsing Helpers
 
 extension VideoPlayerSurfaceProducer {
+    static func sameOrigin(_ previous: String, _ next: String) -> Bool {
+        guard let source = resolveMediaURL(previous), let target = resolveMediaURL(next),
+              let scheme = source.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              scheme == target.scheme?.lowercased(),
+              let host = source.host?.lowercased(), !host.isEmpty, host == target.host?.lowercased() else {
+            return false
+        }
+        let defaultPort = scheme == "https" ? 443 : 80
+        return (source.port ?? defaultPort) == (target.port ?? defaultPort)
+    }
+
     static func resolveMediaURL(_ raw: String) -> URL? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }

@@ -143,7 +143,13 @@ await VideoPlayer.initPlayer({
 
 ## Inline Native Surface Playback (`@capgo/capacitor-native-surface`)
 
-For CocoaPods apps using `VideoPlayerSurface`, install `@capgo/capacitor-native-surface` directly in your app with `bun add @capgo/capacitor-native-surface`, then run `bunx cap sync ios` to link the pod. Fullscreen-only apps can skip this step.
+**CocoaPods** — Fullscreen-only apps can skip this setup. For inline playback, run `bun add @capgo/capacitor-native-surface`. In your app's `ios/App/Podfile`, add the following line inside `target 'App' do`, after `capacitor_pods` and outside the generated helper. Use the same path as the generated video-player entry.
+
+```ruby
+pod 'CapgoCapacitorVideoPlayer/NativeSurface', :path => '../../node_modules/@capgo/capacitor-video-player'
+```
+
+Run `bunx cap sync ios`. The app installation provides the local native-surface pod. The optional subspec makes its Swift module visible to the video-player target.
 
 In addition to fullscreen playback, `@capgo/capacitor-video-player` registers both a **Mode A** GPU-to-Canvas producer (`video-player`) and a **Mode B** same-layer DRM/native view provider (`video-player-view`) with `@capgo/capacitor-native-surface`:
 

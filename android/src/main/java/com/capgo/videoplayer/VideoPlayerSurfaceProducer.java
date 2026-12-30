@@ -30,6 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
+import okhttp3.HttpUrl;
 import org.json.JSONObject;
 
 /**
@@ -285,16 +286,17 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
         return Collections.singletonMap("rate", (double) rate);
     }
 
-    private Map<String, Object> handleLoadCommand(@NonNull Map<String, String> payload) {
+    private synchronized Map<String, Object> handleLoadCommand(@NonNull Map<String, String> payload) {
         String url = payload.get("url") != null ? payload.get("url") : "";
         boolean autoplay = parseBool(payload.get("autoplay"), true);
         Map<String, String> nextHeaders = parseHeaders(payload.get("headers"));
         String nextWidevine = payload.get("widevineLicenseUrl");
 
-        currentUrl = url;
-        if (nextHeaders != null) {
+        boolean rebuild = currentHeaders != null || nextHeaders != null;
+        if (payload.containsKey("headers") || !SurfaceMediaSource.sameOrigin(HttpUrl.parse(currentUrl), HttpUrl.parse(url))) {
             currentHeaders = nextHeaders;
         }
+        currentUrl = url;
         if (nextWidevine != null) {
             currentWidevineLicenseUrl = nextWidevine;
         }
@@ -306,7 +308,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
             if (!running.get()) {
                 return;
             }
-            if ((nextHeaders != null || resolvedHeaders != null) && inputSurface != null && onFrameSubmitted != null) {
+            if (rebuild && inputSurface != null && onFrameSubmitted != null) {
                 Context ctx = resolveContext();
                 if (ctx != null) {
                     ExoPlayer previous = player;

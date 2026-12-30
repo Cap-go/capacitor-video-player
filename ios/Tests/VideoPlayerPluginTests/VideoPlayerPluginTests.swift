@@ -2,6 +2,14 @@ import XCTest
 @testable import VideoPlayerPlugin
 
 class VideoPlayerTests: XCTestCase {
+    func testSurfaceHeaderOrigin() {
+        let source = "https://media.example/video"
+        XCTAssertTrue(VideoPlayerSurfaceProducer.sameOrigin(source, "https://MEDIA.example:443/next"))
+        for target in ["https://cdn.example", "http://media.example", "https://media.example:8443", "file:///video", ""] {
+            XCTAssertFalse(VideoPlayerSurfaceProducer.sameOrigin(source, target))
+        }
+    }
+
     func testSubtitleTrackParserPrefersSubtitlesArray() {
         let tracks = VideoSubtitleTrackParser.parse(
             from: [

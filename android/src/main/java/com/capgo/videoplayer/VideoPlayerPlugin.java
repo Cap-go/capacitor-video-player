@@ -1211,6 +1211,7 @@ public class VideoPlayerPlugin extends Plugin {
                                     fragmentUtils.removeFragment(fsFragment);
                                 }
                                 fsFragment = null;
+                                fsPlayerId = null;
                                 NotificationCenter.defaultCenter().removeAllNotifications();
                                 notifyListeners("jeepCapVideoPlayerEnded", data);
                             }
@@ -1240,6 +1241,7 @@ public class VideoPlayerPlugin extends Plugin {
                                     fragmentUtils.removeFragment(fsFragment);
                                 }
                                 fsFragment = null;
+                                fsPlayerId = null;
                                 NotificationCenter.defaultCenter().removeAllNotifications();
                                 notifyListeners("jeepCapVideoPlayerExit", data);
                             }

@@ -11,6 +11,16 @@ import org.junit.Test;
 public class SurfaceMediaSourceTest {
 
     @Test
+    public void onlyInheritHeadersForSameHttpOrigin() {
+        HttpUrl origin = HttpUrl.parse("https://media.example/video");
+        assertTrue(SurfaceMediaSource.sameOrigin(origin, HttpUrl.parse("https://MEDIA.example:443/next")));
+        for (String url : new String[] { "https://cdn.example", "http://media.example", "https://media.example:8443", "file:///video" }) {
+            assertFalse(SurfaceMediaSource.sameOrigin(origin, HttpUrl.parse(url)));
+        }
+        assertFalse(SurfaceMediaSource.sameOrigin(null, null));
+    }
+
+    @Test
     public void malformedHeadersFailAsIoErrors() {
         HttpUrl origin = HttpUrl.parse("https://media.example/video");
         Request request = new Request.Builder().url(origin).build();

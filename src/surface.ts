@@ -52,7 +52,7 @@ export interface VideoPlayerSurfaceLoadOptions {
    */
   autoplay?: boolean;
   /**
-   * Optional HTTP request headers for the new video URL.
+   * Omit to reuse headers only within the same HTTP(S) origin. Pass {} to clear them.
    */
   headers?: Record<string, string>;
 }
@@ -188,6 +188,20 @@ export interface VideoPlayerSurfaceOptions {
   onError?: (error: Error) => void;
 }
 
+function sameMediaOrigin(previous: string, next: string): boolean {
+  try {
+    const source = new URL(previous);
+    const target = new URL(next);
+    return (
+      (source.protocol === 'https:' || source.protocol === 'http:') &&
+      source.protocol === target.protocol &&
+      source.origin === target.origin
+    );
+  } catch {
+    return false;
+  }
+}
+
 function assertSuccess(response: { result?: boolean; message?: string }): void {
   if (response.result === false) throw new Error(response.message || 'Video player command failed');
 }
@@ -272,8 +286,6 @@ export class VideoPlayerSurface {
     this._running = true;
 
     try {
-      const nativeOptions = this.buildNativeOptions();
-
       if (!Capacitor.isNativePlatform()) {
         await this.startWebFallback();
         return;
@@ -287,6 +299,7 @@ export class VideoPlayerSurface {
         };
       };
       const surfaceRuntime = runtime.capacitorNativeSurface ?? (await import('@capgo/capacitor-native-surface'));
+      const nativeOptions = this.buildNativeOptions();
       if (this.mode === 'same-layer') {
         const controller = new surfaceRuntime.NativeViewController(this.element, {
           surfaceId: this.surfaceId,
@@ -468,19 +481,20 @@ export class VideoPlayerSurface {
 
   private async loadInternal(url: string, options: VideoPlayerSurfaceLoadOptions): Promise<void> {
     const autoplay = options.autoplay ?? true;
+    const headers = options.headers ?? (sameMediaOrigin(this._url, url) ? undefined : {});
+    if (headers !== undefined) {
+      this._headers = headers;
+    }
     this._url = url;
     this._autoplay = autoplay;
-    if (options.headers) {
-      this._headers = options.headers;
-    }
 
     if (this.client) {
       const payload: Record<string, string> = {
         url,
         autoplay: String(autoplay),
       };
-      if (options.headers !== undefined) {
-        payload.headers = JSON.stringify(options.headers);
+      if (headers !== undefined) {
+        payload.headers = JSON.stringify(headers);
       }
       await this.client.sendCommand('load', payload);
       return;

@@ -27,13 +27,18 @@ final class SurfaceMediaSource {
         return new DefaultMediaSourceFactory(new DefaultDataSource.Factory(context, new OkHttpDataSource.Factory(scoped)));
     }
 
-    static Request withHeaders(Request request, HttpUrl origin, Map<String, String> headers) throws IOException {
-        HttpUrl target = request.url();
-        boolean allowed =
+    static boolean sameOrigin(HttpUrl origin, HttpUrl target) {
+        return (
             origin != null &&
+            target != null &&
             origin.scheme().equals(target.scheme()) &&
             origin.host().equals(target.host()) &&
-            origin.port() == target.port();
+            origin.port() == target.port()
+        );
+    }
+
+    static Request withHeaders(Request request, HttpUrl origin, Map<String, String> headers) throws IOException {
+        boolean allowed = sameOrigin(origin, request.url());
         Request.Builder builder = request.newBuilder();
         try {
             for (Map.Entry<String, String> header : headers.entrySet()) {
