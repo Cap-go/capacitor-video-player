@@ -143,7 +143,7 @@ await VideoPlayer.initPlayer({
 
 ## Inline Native Surface Playback (`@capgo/capacitor-native-surface`)
 
-**CocoaPods** — Fullscreen-only apps can skip this setup. For inline playback, run `bun add @capgo/capacitor-native-surface`. In your app's `ios/App/Podfile`, add the following line inside `target 'App' do`, after `capacitor_pods` and outside the generated helper. Use the same path as the generated video-player entry.
+**CocoaPods** — Fullscreen-only apps can skip this setup. For inline playback, run `bun add @capgo/capacitor-native-surface`. In `ios/App/Podfile`, use `use_frameworks! :linkage => :static` in place of plain `use_frameworks!` because Google Cast ships a static binary. Add the following line inside `target 'App' do`, after `capacitor_pods` and outside the generated helper. Use the same path as the generated video-player entry.
 
 ```ruby
 pod 'CapgoCapacitorVideoPlayer/NativeSurface', :path => '../../node_modules/@capgo/capacitor-video-player'
