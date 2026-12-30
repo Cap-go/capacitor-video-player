@@ -43,7 +43,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
 
     static boolean pauseAll() {
         for (VideoPlayerSurfaceProducer producer : activeProducers) {
-            if (producer.player != null) producer.player.pause();
+            if (producer.player != null) InlinePlayback.setPlaying(producer.player, false);
         }
         return !activeProducers.isEmpty();
     }
@@ -133,6 +133,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
             player = null;
             if (active != null) {
                 try {
+                    InlinePlayback.forget(active);
                     active.clearVideoFrameMetadataListener(frameMetadataListener);
                     active.clearVideoSurface();
                     active.stop();
@@ -204,7 +205,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
             MediaItem item = buildMediaItem(url, widevineLicenseUrl);
             exoPlayer.setMediaItem(item);
             exoPlayer.prepare();
-            exoPlayer.setPlayWhenReady(autoplay);
+            InlinePlayback.setPlaying(exoPlayer, autoplay);
         }
     }
 
@@ -213,8 +214,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
             ExoPlayer active = player;
             if (active != null && running.get()) {
                 active.setPlaybackParameters(new PlaybackParameters(currentRate));
-                active.setPlayWhenReady(true);
-                active.play();
+                InlinePlayback.setPlaying(active, true);
             }
         });
         Map<String, Object> res = new HashMap<>();
@@ -227,8 +227,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
         runOnMainAsync(() -> {
             ExoPlayer active = player;
             if (active != null && running.get()) {
-                active.setPlayWhenReady(false);
-                active.pause();
+                InlinePlayback.setPlaying(active, false);
             }
         });
         return Collections.singletonMap("playing", false);
@@ -256,10 +255,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
         runOnMainAsync(() -> {
             ExoPlayer active = player;
             if (active != null && running.get()) {
-                active.setAudioAttributes(AudioAttributes.DEFAULT, !isMuted && volume > 0.0f);
-                if (!isMuted) {
-                    active.setVolume(volume);
-                }
+                InlinePlayback.setVolume(active, isMuted ? 0.0f : volume);
             }
         });
         return Collections.singletonMap("volume", (double) volume);
@@ -271,8 +267,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
         runOnMainAsync(() -> {
             ExoPlayer active = player;
             if (active != null && running.get()) {
-                active.setAudioAttributes(AudioAttributes.DEFAULT, !muted && currentVolume > 0.0f);
-                active.setVolume(muted ? 0.0f : currentVolume);
+                InlinePlayback.setVolume(active, muted ? 0.0f : currentVolume);
             }
         });
         return Collections.singletonMap("muted", muted);
@@ -317,6 +312,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
                     ExoPlayer previous = player;
                     player = null;
                     if (previous != null) {
+                        InlinePlayback.forget(previous);
                         previous.clearVideoFrameMetadataListener(frameMetadataListener);
                         previous.clearVideoSurface();
                         previous.stop();
@@ -331,7 +327,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
                 MediaItem item = buildMediaItem(url, resolvedWidevine);
                 active.setMediaItem(item);
                 active.prepare();
-                active.setPlayWhenReady(autoplay);
+                InlinePlayback.setPlaying(active, autoplay);
             }
         });
 

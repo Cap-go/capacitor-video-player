@@ -4,6 +4,7 @@ import android.content.Context;
 import com.google.android.exoplayer2.ext.okhttp.OkHttpDataSource;
 import com.google.android.exoplayer2.source.DefaultMediaSourceFactory;
 import com.google.android.exoplayer2.upstream.DefaultDataSource;
+import java.io.IOException;
 import java.util.Map;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
@@ -26,7 +27,7 @@ final class SurfaceMediaSource {
         return new DefaultMediaSourceFactory(new DefaultDataSource.Factory(context, new OkHttpDataSource.Factory(scoped)));
     }
 
-    static Request withHeaders(Request request, HttpUrl origin, Map<String, String> headers) {
+    static Request withHeaders(Request request, HttpUrl origin, Map<String, String> headers) throws IOException {
         HttpUrl target = request.url();
         boolean allowed =
             origin != null &&
@@ -34,9 +35,13 @@ final class SurfaceMediaSource {
             origin.host().equals(target.host()) &&
             origin.port() == target.port();
         Request.Builder builder = request.newBuilder();
-        for (Map.Entry<String, String> header : headers.entrySet()) {
-            if (allowed) builder.header(header.getKey(), header.getValue());
-            else builder.removeHeader(header.getKey());
+        try {
+            for (Map.Entry<String, String> header : headers.entrySet()) {
+                if (allowed) builder.header(header.getKey(), header.getValue());
+                else builder.removeHeader(header.getKey());
+            }
+        } catch (IllegalArgumentException invalidHeader) {
+            throw new IOException("Invalid video request header", invalidHeader);
         }
         return builder.build();
     }

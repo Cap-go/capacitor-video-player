@@ -100,7 +100,7 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
             MediaItem item = VideoPlayerSurfaceProducer.buildMediaItem(url, widevineLicenseUrl);
             exoPlayer.setMediaItem(item);
             exoPlayer.prepare();
-            exoPlayer.setPlayWhenReady(autoplay);
+            InlinePlayback.setPlaying(exoPlayer, autoplay);
         }
 
         activeViews.put(surfaceId, new MountedEntry(exoPlayer, playerView, volume, muted));
@@ -116,6 +116,7 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
             Player existing = styledPlayerView.getPlayer();
             styledPlayerView.setPlayer(null);
             if (existing != null) {
+                if (existing instanceof ExoPlayer exoPlayer) InlinePlayback.forget(exoPlayer);
                 existing.stop();
                 existing.release();
             }
@@ -134,16 +135,14 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
     public boolean play(@NonNull String surfaceId) {
         MountedEntry entry = activeViews.get(surfaceId);
         if (entry == null) return false;
-        entry.player.setPlayWhenReady(true);
-        entry.player.play();
+        InlinePlayback.setPlaying(entry.player, true);
         return true;
     }
 
     public boolean pause(@NonNull String surfaceId) {
         MountedEntry entry = activeViews.get(surfaceId);
         if (entry == null) return false;
-        entry.player.setPlayWhenReady(false);
-        entry.player.pause();
+        InlinePlayback.setPlaying(entry.player, false);
         return true;
     }
 
@@ -177,10 +176,7 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
         MountedEntry entry = activeViews.get(surfaceId);
         if (entry == null) return false;
         entry.volume = VideoPlayerSurfaceProducer.clampVolume(volume);
-        entry.player.setAudioAttributes(AudioAttributes.DEFAULT, !entry.muted && entry.volume > 0.0f);
-        if (!entry.muted) {
-            entry.player.setVolume(entry.volume);
-        }
+        InlinePlayback.setVolume(entry.player, entry.muted ? 0.0f : entry.volume);
         return true;
     }
 
@@ -193,8 +189,7 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
         MountedEntry entry = activeViews.get(surfaceId);
         if (entry == null) return false;
         entry.muted = muted;
-        entry.player.setAudioAttributes(AudioAttributes.DEFAULT, !muted && entry.volume > 0.0f);
-        entry.player.setVolume(muted ? 0.0f : entry.volume);
+        InlinePlayback.setVolume(entry.player, muted ? 0.0f : entry.volume);
         return true;
     }
 
@@ -214,13 +209,13 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
 
     public boolean pauseAll() {
         for (MountedEntry entry : activeViews.values()) {
-            entry.player.setPlayWhenReady(false);
-            entry.player.pause();
+            InlinePlayback.setPlaying(entry.player, false);
         }
         return !activeViews.isEmpty();
     }
 
     private static void releaseEntry(@NonNull MountedEntry entry) {
+        InlinePlayback.forget(entry.player);
         try {
             entry.playerView.setPlayer(null);
             entry.player.stop();

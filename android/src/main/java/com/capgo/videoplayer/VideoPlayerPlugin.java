@@ -112,6 +112,18 @@ public class VideoPlayerPlugin extends Plugin {
     }
 
     @Override
+    protected void handleOnPause() {
+        super.handleOnPause();
+        InlinePlayback.onPause();
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        InlinePlayback.onResume();
+    }
+
+    @Override
     protected void handleOnConfigurationChanged(Configuration newConfig) {
         super.handleOnConfigurationChanged(newConfig);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && fsFragment != null && getActivity() != null) {

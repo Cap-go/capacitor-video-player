@@ -191,18 +191,23 @@ public final class VideoPlayerSurfaceProducer: NSObject, NativeSurfaceProducer {
         }
         let asset = AVURLAsset(url: url, options: assetOptions)
         let item = AVPlayerItem(asset: asset)
-        let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
-            kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA)
-        ])
-        item.add(output)
-
         if let existingPlayer = player {
             existingPlayer.replaceCurrentItem(with: item)
         } else {
             player = AVPlayer(playerItem: item)
         }
         playerItem = item
-        videoOutput = output
+        // Keep raw frames off the canvas until the track orientation is known.
+        Task { @MainActor [weak self, weak item] in
+            let composition = await Self.orientationComposition(for: asset)
+            guard let self, let item, self.playerItem === item, !self.isSessionStopped() else { return }
+            item.videoComposition = composition
+            let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
+                kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32BGRA)
+            ])
+            item.add(output)
+            self.videoOutput = output
+        }
 
         player?.volume = volume
         player?.isMuted = muted
@@ -290,6 +295,14 @@ public final class VideoPlayerSurfaceProducer: NSObject, NativeSurfaceProducer {
         stateLock.lock()
         defer { stateLock.unlock() }
         return isStopped
+    }
+}
+
+private extension VideoPlayerSurfaceProducer {
+    static func orientationComposition(for asset: AVAsset) async -> AVVideoComposition? {
+        guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+              let transform = try? await track.load(.preferredTransform), !transform.isIdentity else { return nil }
+        return try? await AVVideoComposition.videoComposition(withPropertiesOf: asset)
     }
 }
 

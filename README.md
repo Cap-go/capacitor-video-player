@@ -143,6 +143,8 @@ await VideoPlayer.initPlayer({
 
 ## Inline Native Surface Playback (`@capgo/capacitor-native-surface`)
 
+For CocoaPods apps using `VideoPlayerSurface`, install `@capgo/capacitor-native-surface` directly in your app with `bun add @capgo/capacitor-native-surface`, then run `bunx cap sync ios` to link the pod. Fullscreen-only apps can skip this step.
+
 In addition to fullscreen playback, `@capgo/capacitor-video-player` registers both a **Mode A** GPU-to-Canvas producer (`video-player`) and a **Mode B** same-layer DRM/native view provider (`video-player-view`) with `@capgo/capacitor-native-surface`:
 
 - **Mode A (`mode: 'canvas'`)**: Streams hardware-decoded video frames (`AVPlayer` + `AVPlayerItemVideoOutput` on iOS, `ExoPlayer` zero-copy `Surface` on Android) directly into a DOM `<canvas>`. Supports CSS `border-radius`, transforms, clipping, scrolling containers, and HTML overlays.
