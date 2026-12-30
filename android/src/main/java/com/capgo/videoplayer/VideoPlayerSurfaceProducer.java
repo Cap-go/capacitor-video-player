@@ -17,6 +17,7 @@ import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player;
+import com.google.android.exoplayer2.audio.AudioAttributes;
 import com.google.android.exoplayer2.video.VideoFrameMetadataListener;
 import java.util.Collections;
 import java.util.HashMap;
@@ -188,6 +189,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
         }
 
         ExoPlayer exoPlayer = builder.build();
+        exoPlayer.setAudioAttributes(AudioAttributes.DEFAULT, !isMuted && currentVolume > 0.0f);
         exoPlayer.setVideoSurface(targetSurface);
         exoPlayer.setVideoFrameMetadataListener(frameMetadataListener);
         exoPlayer.setRepeatMode(loopOnEnd ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
@@ -253,8 +255,11 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
         currentVolume = volume;
         runOnMainAsync(() -> {
             ExoPlayer active = player;
-            if (active != null && running.get() && !isMuted) {
-                active.setVolume(volume);
+            if (active != null && running.get()) {
+                active.setAudioAttributes(AudioAttributes.DEFAULT, !isMuted && volume > 0.0f);
+                if (!isMuted) {
+                    active.setVolume(volume);
+                }
             }
         });
         return Collections.singletonMap("volume", (double) volume);
@@ -266,6 +271,7 @@ public class VideoPlayerSurfaceProducer implements NativeSurfaceProducer {
         runOnMainAsync(() -> {
             ExoPlayer active = player;
             if (active != null && running.get()) {
+                active.setAudioAttributes(AudioAttributes.DEFAULT, !muted && currentVolume > 0.0f);
                 active.setVolume(muted ? 0.0f : currentVolume);
             }
         });

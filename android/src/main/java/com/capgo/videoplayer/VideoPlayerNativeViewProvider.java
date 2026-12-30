@@ -11,6 +11,7 @@ import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player;
+import com.google.android.exoplayer2.audio.AudioAttributes;
 import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
 import com.google.android.exoplayer2.ui.StyledPlayerView;
 import java.util.Locale;
@@ -84,6 +85,7 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
         }
 
         ExoPlayer exoPlayer = builder.build();
+        exoPlayer.setAudioAttributes(AudioAttributes.DEFAULT, !muted && volume > 0.0f);
         exoPlayer.setRepeatMode(loop ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
         exoPlayer.setVolume(muted ? 0.0f : volume);
         exoPlayer.setPlaybackParameters(new PlaybackParameters(rate));
@@ -175,6 +177,7 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
         MountedEntry entry = activeViews.get(surfaceId);
         if (entry == null) return false;
         entry.volume = VideoPlayerSurfaceProducer.clampVolume(volume);
+        entry.player.setAudioAttributes(AudioAttributes.DEFAULT, !entry.muted && entry.volume > 0.0f);
         if (!entry.muted) {
             entry.player.setVolume(entry.volume);
         }
@@ -190,6 +193,7 @@ public final class VideoPlayerNativeViewProvider implements NativeViewProvider {
         MountedEntry entry = activeViews.get(surfaceId);
         if (entry == null) return false;
         entry.muted = muted;
+        entry.player.setAudioAttributes(AudioAttributes.DEFAULT, !muted && entry.volume > 0.0f);
         entry.player.setVolume(muted ? 0.0f : entry.volume);
         return true;
     }
