@@ -53,6 +53,8 @@ export interface VideoPlayerSurfaceLoadOptions {
   autoplay?: boolean;
   /**
    * Omit to reuse headers only within the same HTTP(S) origin. Pass {} to clear them.
+   * This check covers the new URL only. On iOS, redirects and HLS resources can receive
+   * headers across origins. See VideoPlayerSurfaceOptions.headers.
    */
   headers?: Record<string, string>;
 }
@@ -118,6 +120,9 @@ export interface VideoPlayerSurfaceOptions {
   resizeMode?: VideoPlayerSurfaceResizeMode;
   /**
    * Optional HTTP request headers for remote media URLs.
+   * Android limits headers to the initial URL's origin. On iOS, AVFoundation can send
+   * them to every host the asset references, including redirects and cross-origin HLS
+   * playlists and segments. Prefer signed URLs unless all requests stay on one trusted origin.
    */
   headers?: Record<string, string>;
   /**

@@ -70,3 +70,10 @@ test('same-layer retains headers only for the same HTTP origin and honors replac
   await surface.load('file:///video');
   expect(starts[4].headers).toBe('{}');
 });
+
+test('canvas clears headers when load switches from HTTPS to HTTP on the same host', async () => {
+  const surface = createSurface('canvas');
+  await surface.start();
+  await surface.load('http://media.example/video');
+  expect(loads[0].headers).toBe('{}');
+});
