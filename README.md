@@ -132,11 +132,56 @@ await VideoPlayer.initPlayer({
 | Feature                        | iOS | Android | Web |
 | ------------------------------ | --- | ------- | --- |
 | Fullscreen native video player | ✅  | ✅      | ❌  |
+| Inline Native Surface (Mode A & Mode B) | ✅  | ✅      | ✅  |
 | Embedded web video player      | ❌  | ❌      | ✅  |
 | Picture in Picture             | ✅  | ✅      | ❌  |
 | Subtitles                      | ✅  | ✅      | ✅  |
 | DRM-protected playback         | ✅  | ✅      | ❌  |
-| Chromecast sender playback     | ❌  | ✅      | ❌  |
+| Chromecast sender playback     | ✅  | ✅      | ❌  |
+
+## Inline Native Surface Playback (`@capgo/capacitor-native-surface`)
+
+In addition to fullscreen playback, `@capgo/capacitor-video-player` registers both a **Mode A** GPU-to-Canvas producer (`video-player`) and a **Mode B** same-layer DRM/native view provider (`video-player-view`) with `@capgo/capacitor-native-surface`:
+
+- **Mode A (`mode: 'canvas'`)**: Streams hardware-decoded video frames (`AVPlayer` + `AVPlayerItemVideoOutput` on iOS, `ExoPlayer` zero-copy `Surface` on Android) directly into a DOM `<canvas>`. Supports CSS `border-radius`, transforms, clipping, scrolling containers, and HTML overlays.
+- **Mode B (`mode: 'same-layer'`)**: Mounts a real native `AVPlayerLayer` (iOS) or ExoPlayer `StyledPlayerView` (Android) via `NativeViewController` for FairPlay / Widevine DRM or native playback controls.
+
+```ts
+import { VideoPlayerSurface } from '@capgo/capacitor-video-player';
+
+// Mode A: GPU-to-Canvas inline playback
+const canvas = document.getElementById('video-canvas') as HTMLCanvasElement;
+const player = new VideoPlayerSurface(canvas, {
+  mode: 'canvas',
+  url: 'https://example.com/video.mp4',
+  autoplay: true,
+  loop: true,
+});
+
+await player.start();
+await player.seek(10);
+await player.setRate(1.5);
+const state = await player.getState();
+
+// Mode B: Same-layer DRM / native controls host
+const container = document.getElementById('drm-video-slot') as HTMLElement;
+const drmPlayer = new VideoPlayerSurface(container, {
+  mode: 'same-layer',
+  url: 'https://example.com/protected.m3u8',
+  showControls: true,
+  drm: {
+    fairplay: {
+      certificateUrl: 'https://example.com/fairplay.cer',
+      contentKeySpcUrl: 'https://example.com/fairplay/license',
+    },
+    widevine: {
+      certificateUrl: 'https://example.com/widevine/license',
+    },
+  },
+});
+
+await drmPlayer.start();
+```
 
 ## Chromecast (Android)
 

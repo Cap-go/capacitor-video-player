@@ -56,6 +56,9 @@
     "changelog:ai": "node scripts/generate-ai-changelog.mjs",
     "screenshots:pr-108": "node docs/pr-108-screenshots/capture.mjs"
   },
+  "dependencies": {
+    "@capgo/capacitor-native-surface": "file:../capacitor-native-surface"
+  },
   "devDependencies": {
     "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.0.0",

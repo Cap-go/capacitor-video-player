@@ -7,6 +7,7 @@ export default {
       name: 'capacitorVideoPlayer',
       globals: {
         '@capacitor/core': 'capacitorExports',
+        '@capgo/capacitor-native-surface': 'capacitorNativeSurface',
         'hls.js': 'Hls',
       },
       sourcemap: true,
@@ -19,5 +20,5 @@ export default {
       inlineDynamicImports: true,
     },
   ],
-  external: ['@capacitor/core', 'hls.js'],
+  external: ['@capacitor/core', '@capgo/capacitor-native-surface', 'hls.js'],
 };
