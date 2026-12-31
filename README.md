@@ -164,7 +164,7 @@ export default config;
 bunx cap sync
 ```
 
-With CocoaPods, the sync hook cannot edit your Podfile, so also add these lines to your app target in `ios/App/Podfile`, then run `bunx cap sync ios` again (Swift Package Manager and Android need nothing more):
+With CocoaPods, the sync hook cannot edit your Podfile, so also add these lines to your app target in `ios/App/Podfile`, then run `bunx cap sync ios` again (Swift Package Manager and Android need nothing more). Google Cast ships a static binary, so also use `use_frameworks! :linkage => :static` in place of plain `use_frameworks!`:
 
 ```ruby
 pod 'CapgoCapacitorNativeSurface', :path => '../../node_modules/@capgo/capacitor-native-surface'

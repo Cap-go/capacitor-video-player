@@ -3,7 +3,7 @@ export interface VideoPlayerConfig {
   /**
    * Compile in inline playback (`VideoPlayerSurface`, Mode A canvas and Mode B same-layer, built on Native Surface).
    * Disabled by default. Run `bunx cap sync` and rebuild the native app after changing it.
-   * Nothing else to install: the sync hook adds the native code on iOS and Android.
+   * The sync hook adds the native code for Swift Package Manager and Android; CocoaPods apps also add the Podfile lines from the README.
    * @default false
    */
   nativeSurface?: boolean;
