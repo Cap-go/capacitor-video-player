@@ -164,6 +164,15 @@ export default config;
 bunx cap sync
 ```
 
+With CocoaPods, the sync hook cannot edit your Podfile, so also add these lines to your app target in `ios/App/Podfile`, then run `bunx cap sync ios` again (Swift Package Manager and Android need nothing more):
+
+```ruby
+pod 'CapgoCapacitorNativeSurface', :path => '../../node_modules/@capgo/capacitor-native-surface'
+pod 'CapgoCapacitorVideoPlayer/NativeSurface', :path => '../../node_modules/@capgo/capacitor-video-player'
+```
+
+Upgrading from a setup that installed `@capgo/capacitor-native-surface` in your app: set `nativeSurface: true` before you sync (Swift Package Manager builds leave Native Surface out without it), and remove `@capgo/capacitor-native-surface` from your app's `package.json` or update it to 9.1.0 or later.
+
 In addition to fullscreen playback, `@capgo/capacitor-video-player` registers both a **Mode A** GPU-to-Canvas producer (`video-player`) and a **Mode B** same-layer DRM/native view provider (`video-player-view`) with `@capgo/capacitor-native-surface`:
 
 - **Mode A (`mode: 'canvas'`)**: Streams hardware-decoded video frames (`AVPlayer` + `AVPlayerItemVideoOutput` on iOS, `ExoPlayer` zero-copy `Surface` on Android) directly into a DOM `<canvas>`. Supports CSS `border-radius`, transforms, clipping, scrolling containers, and HTML overlays.
