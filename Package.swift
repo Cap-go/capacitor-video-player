@@ -12,7 +12,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/ionic-team/capacitor.git", from: "9.0.0"),
         .package(url: "https://github.com/SRGSSR/google-cast-sdk.git", exact: "4.8.6"),
-        .package(url: "https://github.com/Cap-go/capacitor-native-surface.git", from: "9.0.0"), // native-surface (configured by sync hook)
+        .package(url: "https://github.com/Cap-go/capacitor-native-surface.git", from: "9.1.0"), // native-surface (configured by sync hook)
     ],
     targets: [
         .target(

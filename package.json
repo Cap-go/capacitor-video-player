@@ -64,7 +64,7 @@
     "capacitor:update:after": "node scripts/native-surface-hook.cjs after"
   },
   "dependencies": {
-    "@capgo/capacitor-native-surface": "^9.0.0"
+    "@capgo/capacitor-native-surface": "^9.1.0"
   },
   "devDependencies": {
     "@capacitor/android": "^9.0.0",

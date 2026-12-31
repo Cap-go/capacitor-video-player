@@ -5,7 +5,7 @@
     "": {
       "name": "@capgo/capacitor-video-player",
       "dependencies": {
-        "@capgo/capacitor-native-surface": "^9.0.0",
+        "@capgo/capacitor-native-surface": "^9.1.0",
       },
       "devDependencies": {
         "@capacitor/android": "^9.0.0",
@@ -53,7 +53,7 @@
 
     "@capacitor/ios": ["@capacitor/ios@9.0.0", "", { "peerDependencies": { "@capacitor/core": "^9.0.0" } }, "sha512-7gpian5iCiUzWNDFbPDEr9Du7cyvgwLR1+bG2gbaow0hyscW1Smg0gihtFtyf4L2ojLy69+1wrgIJYa9RPzQ3Q=="],
 
-    "@capgo/capacitor-native-surface": ["@capgo/capacitor-native-surface@9.0.1", "", { "peerDependencies": { "@capacitor/core": "^9.0.0" } }, "sha512-m5k8h29aWx6HSaMQoKAp8chuIj2RHgslOXs/g32YKbmZ4sgZZTB488IsgkoOsQ0L+/Y0jfKGseSLN7DpyMVJgg=="],
+    "@capgo/capacitor-native-surface": ["@capgo/capacitor-native-surface@9.1.0", "", { "peerDependencies": { "@capacitor/core": "^9.0.0" } }, "sha512-b3uEWd3f+kG0anErTMM4kHTn3qcyKsY8AN8rtKJnNNZ5COfH+Nz6cW88C38oPyQ3paUSzOM/TYsVp4qJDCu9EQ=="],
 
     "@emnapi/core": ["@emnapi/core@1.10.0", "", { "dependencies": { "@emnapi/wasi-threads": "1.2.1", "tslib": "^2.4.0" } }, "sha512-yq6OkJ4p82CAfPl0u9mQebQHKPJkY7WrIuk205cTYnYe+k2Z8YBh11FrbRG/H6ihirqcacOgl2BIO8oyMQLeXw=="],
 
