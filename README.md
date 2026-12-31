@@ -63,7 +63,7 @@ This plugin targets **iOS 16.0** or later in its CocoaPods spec and Swift Packag
 v9 of `@capgo/capacitor-video-player` targets Capacitor 9. Update Capacitor and this plugin together, then sync the native projects:
 
 ```bash
-npm install @capacitor/core@^9.0.0 @capacitor/cli@^9.0.0 @capacitor/ios@^9.0.0 @capacitor/android@^9.0.0 @capgo/capacitor-video-player@^9.0.0 @capgo/capacitor-native-surface@^9.0.0
+npm install @capacitor/core@^9.0.0 @capacitor/cli@^9.0.0 @capacitor/ios@^9.0.0 @capacitor/android@^9.0.0 @capgo/capacitor-video-player@^9.0.0
 npx cap sync
 ```
 
@@ -95,11 +95,11 @@ Use the `capacitor-plugins` skill from `cap-go/capacitor-skills` to install the 
 If you prefer Manual Setup, install the plugin by running the following commands and follow the platform-specific instructions below:
 
 ```bash
-bun add @capgo/capacitor-video-player @capgo/capacitor-native-surface
+bun add @capgo/capacitor-video-player
 bunx cap sync
 ```
 
-For inline playback, install native-surface as a direct app dependency before syncing so Capacitor registers its bridge.
+Fullscreen playback works out of the box. For inline playback, turn on [Inline Native Surface Playback](#inline-native-surface-playback) in your Capacitor config.
 
 ## iOS Chromecast setup
 
@@ -141,15 +141,28 @@ await VideoPlayer.initPlayer({
 | DRM-protected playback         | ✅  | ✅      | ❌  |
 | Chromecast sender playback     | ✅  | ✅      | ❌  |
 
-## Inline Native Surface Playback (`@capgo/capacitor-native-surface`)
+## Inline Native Surface Playback
 
-**CocoaPods** — Fullscreen-only apps can skip this setup. For inline playback, run `bun add @capgo/capacitor-native-surface`. In `ios/App/Podfile`, use `use_frameworks! :linkage => :static` in place of plain `use_frameworks!` because Google Cast ships a static binary. Add the following line inside `target 'App' do`, after `capacitor_pods` and outside the generated helper. Use the same path as the generated video-player entry.
+Turn it on in your Capacitor config, then sync. Nothing else to install or edit: the sync hook adds the native code on iOS and Android. Fullscreen-only apps leave it off and ship no extra code.
 
-```ruby
-pod 'CapgoCapacitorVideoPlayer/NativeSurface', :path => '../../node_modules/@capgo/capacitor-video-player'
+```ts
+import type { CapacitorConfig } from '@capacitor/cli';
+import type { VideoPlayerConfig } from '@capgo/capacitor-video-player';
+
+const config: CapacitorConfig = {
+  plugins: {
+    VideoPlayer: {
+      nativeSurface: true,
+    } satisfies VideoPlayerConfig,
+  },
+};
+
+export default config;
 ```
 
-Run `bunx cap sync ios`. The app installation provides the local native-surface pod. The optional subspec makes its Swift module visible to the video-player target.
+```sh
+bunx cap sync
+```
 
 In addition to fullscreen playback, `@capgo/capacitor-video-player` registers both a **Mode A** GPU-to-Canvas producer (`video-player`) and a **Mode B** same-layer DRM/native view provider (`video-player-view`) with `@capgo/capacitor-native-surface`:
 

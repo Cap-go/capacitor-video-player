@@ -8,13 +8,16 @@
   "unpkg": "dist/plugin.js",
   "files": [
     "android/src/main/",
+    "android/src/surface/",
+    "android/src/withoutSurface/",
     "android/build.gradle",
     "dist/",
     "ios/Sources",
     "ios/Tests",
     "Package.swift",
     "CapgoCapacitorVideoPlayer.podspec",
-    "android/proguard-rules.pro"
+    "android/proguard-rules.pro",
+    "scripts/native-surface-hook.cjs"
   ],
   "author": "Martin Donadieu <martin@capgo.app>",
   "license": "MPL-2.0",
@@ -54,7 +57,11 @@
     "example:install": "cd example-app && bun install --frozen-lockfile",
     "example:build": "bun run build && cd example-app && bun install --frozen-lockfile && bun run build",
     "changelog:ai": "node scripts/generate-ai-changelog.mjs",
-    "screenshots:pr-108": "node docs/pr-108-screenshots/capture.mjs"
+    "screenshots:pr-108": "node docs/pr-108-screenshots/capture.mjs",
+    "capacitor:sync:before": "node scripts/native-surface-hook.cjs before",
+    "capacitor:sync:after": "node scripts/native-surface-hook.cjs after",
+    "capacitor:update:before": "node scripts/native-surface-hook.cjs before",
+    "capacitor:update:after": "node scripts/native-surface-hook.cjs after"
   },
   "dependencies": {
     "@capgo/capacitor-native-surface": "^9.0.0"

@@ -6,6 +6,9 @@ import CapgoNativeSurfaceCore
 #elseif canImport(CapgoCapacitorNativeSurface)
 import CapgoCapacitorNativeSurface
 #endif
+#if canImport(CapacitorNativeSurfacePlugin)
+import CapacitorNativeSurfacePlugin
+#endif
 
 /**
  * Please read the Capacitor iOS Plugin Development Guide
@@ -49,6 +52,10 @@ public class VideoPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             VideoPlayerSurfaceProducer()
         }
         NativeSurfaceRegistry.shared.registerViewProvider(VideoPlayerNativeViewProvider.shared)
+        #endif
+        #if canImport(CapacitorNativeSurfacePlugin) || canImport(CapgoCapacitorNativeSurface)
+        // Apps turn this on with plugins.VideoPlayer.nativeSurface; they never register NativeSurface themselves.
+        CapacitorNativeSurfacePlugin.ensureRegistered(on: bridge)
         #endif
     }
 
