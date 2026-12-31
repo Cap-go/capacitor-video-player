@@ -1,6 +1,11 @@
 import Foundation
 import Capacitor
 import AVKit
+#if canImport(CapgoNativeSurfaceCore)
+import CapgoNativeSurfaceCore
+#elseif canImport(CapgoCapacitorNativeSurface)
+import CapgoCapacitorNativeSurface
+#endif
 
 /**
  * Please read the Capacitor iOS Plugin Development Guide
@@ -36,6 +41,16 @@ public class VideoPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private var videoPlayers: [String: FullscreenVideoPlayer] = [:]
     private var currentPlayerId: String?
+
+    override public func load() {
+        super.load()
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        NativeSurfaceRegistry.shared.registerProducer(type: "video-player") {
+            VideoPlayerSurfaceProducer()
+        }
+        NativeSurfaceRegistry.shared.registerViewProvider(VideoPlayerNativeViewProvider.shared)
+        #endif
+    }
 
     @objc func getPluginVersion(_ call: CAPPluginCall) {
         call.resolve(["version": self.pluginVersion])
@@ -263,267 +278,279 @@ extension VideoPlayerPlugin {
         }
     }
 
-    @objc func isPlaying(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
+    #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+    private func resolveModeBOrNotFound(
+        _ call: CAPPluginCall,
+        method: String,
+        action: @MainActor @escaping (VideoPlayerNativeViewProvider) -> Any?
+    ) {
+        DispatchQueue.main.async {
+            let provider = VideoPlayerNativeViewProvider.shared
+            if let value = action(provider) {
+                call.resolve([
+                    "result": true,
+                    "method": method,
+                    "value": value
+                ])
+                return
+            }
             call.resolve([
                 "result": false,
-                "method": "isPlaying",
+                "method": method,
                 "message": "Player not found"
             ])
+        }
+    }
+    #else
+    private func resolveModeBOrNotFound(
+        _ call: CAPPluginCall,
+        method: String,
+        action: @escaping (Any) -> Any?
+    ) {
+        call.resolve([
+            "result": false,
+            "method": method,
+            "message": "Player not found"
+        ])
+    }
+    #endif
+
+    @objc func isPlaying(_ call: CAPPluginCall) {
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "isPlaying", "message": "Player not found"])
             return
         }
-
-        call.resolve([
-            "result": true,
-            "method": "isPlaying",
-            "value": player.isPlaying()
-        ])
+        if let player = videoPlayers[playerId] {
+            call.resolve(["result": true, "method": "isPlaying", "value": player.isPlaying()])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "isPlaying") { provider in
+            provider.hasPlayer(surfaceId: playerId) ? provider.isPlaying(surfaceId: playerId) : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "isPlaying", "message": "Player not found"])
+        #endif
     }
 
     @objc func play(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "play",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "play", "message": "Player not found"])
             return
         }
-
-        player.play()
-        call.resolve([
-            "result": true,
-            "method": "play",
-            "value": true
-        ])
+        if let player = videoPlayers[playerId] {
+            player.play()
+            call.resolve(["result": true, "method": "play", "value": true])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "play") { provider in
+            provider.play(surfaceId: playerId) ? true : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "play", "message": "Player not found"])
+        #endif
     }
 
     @objc func pause(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "pause",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "pause", "message": "Player not found"])
             return
         }
-
-        player.pause()
-        call.resolve([
-            "result": true,
-            "method": "pause",
-            "value": true
-        ])
+        if let player = videoPlayers[playerId] {
+            player.pause()
+            call.resolve(["result": true, "method": "pause", "value": true])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "pause") { provider in
+            provider.pause(surfaceId: playerId) ? true : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "pause", "message": "Player not found"])
+        #endif
     }
 
     @objc func getDuration(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "getDuration",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "getDuration", "message": "Player not found"])
             return
         }
-
-        let duration = player.getDuration()
-        call.resolve([
-            "result": true,
-            "method": "getDuration",
-            "value": duration
-        ])
+        if let player = videoPlayers[playerId] {
+            call.resolve(["result": true, "method": "getDuration", "value": player.getDuration()])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "getDuration") { provider in
+            provider.hasPlayer(surfaceId: playerId) ? provider.getDuration(surfaceId: playerId) : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "getDuration", "message": "Player not found"])
+        #endif
     }
 
     @objc func getCurrentTime(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "getCurrentTime",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "getCurrentTime", "message": "Player not found"])
             return
         }
-
-        let currentTime = player.getCurrentTime()
-        call.resolve([
-            "result": true,
-            "method": "getCurrentTime",
-            "value": currentTime
-        ])
+        if let player = videoPlayers[playerId] {
+            call.resolve(["result": true, "method": "getCurrentTime", "value": player.getCurrentTime()])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "getCurrentTime") { provider in
+            provider.hasPlayer(surfaceId: playerId) ? provider.getCurrentTime(surfaceId: playerId) : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "getCurrentTime", "message": "Player not found"])
+        #endif
     }
 
     @objc func setCurrentTime(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "setCurrentTime",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "setCurrentTime", "message": "Player not found"])
             return
         }
-
         guard let seektime = call.getDouble("seektime") else {
-            call.resolve([
-                "result": false,
-                "method": "setCurrentTime",
-                "message": "Must provide a time in seconds"
-            ])
+            call.resolve(["result": false, "method": "setCurrentTime", "message": "Must provide a time in seconds"])
             return
         }
-
-        player.setCurrentTime(seektime)
-        call.resolve([
-            "result": true,
-            "method": "setCurrentTime",
-            "value": seektime
-        ])
+        if let player = videoPlayers[playerId] {
+            player.setCurrentTime(seektime)
+            call.resolve(["result": true, "method": "setCurrentTime", "value": seektime])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "setCurrentTime") { provider in
+            provider.setCurrentTime(surfaceId: playerId, seconds: seektime) ? seektime : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "setCurrentTime", "message": "Player not found"])
+        #endif
     }
 
     @objc func getVolume(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "getVolume",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "getVolume", "message": "Player not found"])
             return
         }
-
-        let volume = player.getVolume()
-        call.resolve([
-            "result": true,
-            "method": "getVolume",
-            "value": volume
-        ])
+        if let player = videoPlayers[playerId] {
+            call.resolve(["result": true, "method": "getVolume", "value": player.getVolume()])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "getVolume") { provider in
+            provider.hasPlayer(surfaceId: playerId) ? provider.getVolume(surfaceId: playerId) : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "getVolume", "message": "Player not found"])
+        #endif
     }
 
     @objc func setVolume(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "setVolume",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "setVolume", "message": "Player not found"])
             return
         }
-
         guard let volume = call.getFloat("volume") else {
-            call.resolve([
-                "result": false,
-                "method": "setVolume",
-                "message": "Must provide a volume value"
-            ])
+            call.resolve(["result": false, "method": "setVolume", "message": "Must provide a volume value"])
             return
         }
-
-        player.setVolume(volume)
-        call.resolve([
-            "result": true,
-            "method": "setVolume",
-            "value": volume
-        ])
+        if let player = videoPlayers[playerId] {
+            player.setVolume(volume)
+            call.resolve(["result": true, "method": "setVolume", "value": volume])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "setVolume") { provider in
+            provider.setVolume(surfaceId: playerId, volume: volume) ? volume : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "setVolume", "message": "Player not found"])
+        #endif
     }
 
     @objc func getMuted(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "getMuted",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "getMuted", "message": "Player not found"])
             return
         }
-
-        let muted = player.getMuted()
-        call.resolve([
-            "result": true,
-            "method": "getMuted",
-            "value": muted
-        ])
+        if let player = videoPlayers[playerId] {
+            call.resolve(["result": true, "method": "getMuted", "value": player.getMuted()])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "getMuted") { provider in
+            provider.hasPlayer(surfaceId: playerId) ? provider.getMuted(surfaceId: playerId) : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "getMuted", "message": "Player not found"])
+        #endif
     }
 
     @objc func setMuted(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "setMuted",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "setMuted", "message": "Player not found"])
             return
         }
-
         guard let muted = call.getBool("muted") else {
-            call.resolve([
-                "result": false,
-                "method": "setMuted",
-                "message": "Must provide a boolean value"
-            ])
+            call.resolve(["result": false, "method": "setMuted", "message": "Must provide a boolean value"])
             return
         }
-
-        player.setMuted(muted)
-        call.resolve([
-            "result": true,
-            "method": "setMuted",
-            "value": muted
-        ])
+        if let player = videoPlayers[playerId] {
+            player.setMuted(muted)
+            call.resolve(["result": true, "method": "setMuted", "value": muted])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "setMuted") { provider in
+            provider.setMuted(surfaceId: playerId, muted: muted) ? muted : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "setMuted", "message": "Player not found"])
+        #endif
     }
 
     @objc func getRate(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "getRate",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "getRate", "message": "Player not found"])
             return
         }
-
-        let rate = player.getRate()
-        call.resolve([
-            "result": true,
-            "method": "getRate",
-            "value": rate
-        ])
+        if let player = videoPlayers[playerId] {
+            call.resolve(["result": true, "method": "getRate", "value": player.getRate()])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "getRate") { provider in
+            provider.hasPlayer(surfaceId: playerId) ? provider.getRate(surfaceId: playerId) : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "getRate", "message": "Player not found"])
+        #endif
     }
 
     @objc func setRate(_ call: CAPPluginCall) {
-        guard let playerId = call.getString("playerId"),
-              let player = videoPlayers[playerId] else {
-            call.resolve([
-                "result": false,
-                "method": "setRate",
-                "message": "Player not found"
-            ])
+        guard let playerId = call.getString("playerId") else {
+            call.resolve(["result": false, "method": "setRate", "message": "Player not found"])
             return
         }
-
         guard let rate = call.getFloat("rate") else {
-            call.resolve([
-                "result": false,
-                "method": "setRate",
-                "message": "Must provide a rate value"
-            ])
+            call.resolve(["result": false, "method": "setRate", "message": "Must provide a rate value"])
             return
         }
-
-        player.setRate(rate)
-        call.resolve([
-            "result": true,
-            "method": "setRate",
-            "value": rate
-        ])
+        if let player = videoPlayers[playerId] {
+            player.setRate(rate)
+            call.resolve(["result": true, "method": "setRate", "value": rate])
+            return
+        }
+        #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+        resolveModeBOrNotFound(call, method: "setRate") { provider in
+            provider.setRate(surfaceId: playerId, rate: rate) ? rate : nil
+        }
+        #else
+        call.resolve(["result": false, "method": "setRate", "message": "Player not found"])
+        #endif
     }
 
     @objc func stopAllPlayers(_ call: CAPPluginCall) {
@@ -531,11 +558,13 @@ extension VideoPlayerPlugin {
             player.pause()
         }
 
-        call.resolve([
-            "result": true,
-            "method": "stopAllPlayers",
-            "value": true
-        ])
+        DispatchQueue.main.async {
+            #if canImport(CapgoNativeSurfaceCore) || canImport(CapgoCapacitorNativeSurface)
+            VideoPlayerNativeViewProvider.shared.pauseAll()
+            VideoPlayerSurfaceProducer.pauseAll()
+            #endif
+            call.resolve(["result": true, "method": "stopAllPlayers", "value": true])
+        }
     }
 
     @objc func showController(_ call: CAPPluginCall) {

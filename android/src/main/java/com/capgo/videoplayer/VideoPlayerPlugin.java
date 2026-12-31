@@ -15,6 +15,8 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import androidx.fragment.app.Fragment;
+import app.capgo.nativesurface.core.NativeSurfaceProducerFactory;
+import app.capgo.nativesurface.core.NativeSurfaceRegistry;
 import com.capgo.videoplayer.Notifications.MyRunnable;
 import com.capgo.videoplayer.Notifications.NotificationCenter;
 import com.capgo.videoplayer.PickerVideo.PickerVideoFragment;
@@ -102,6 +104,23 @@ public class VideoPlayerPlugin extends Plugin {
         implementation = new VideoPlayer(this.context);
         this.filesUtils = new FilesUtils(this.context);
         this.fragmentUtils = new FragmentUtils(getBridge());
+        NativeSurfaceRegistry.registerProducer(
+            "video-player",
+            (NativeSurfaceProducerFactory) () -> new VideoPlayerSurfaceProducer(this.context)
+        );
+        NativeSurfaceRegistry.registerViewProvider(VideoPlayerNativeViewProvider.getShared());
+    }
+
+    @Override
+    protected void handleOnPause() {
+        super.handleOnPause();
+        InlinePlayback.onPause();
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        InlinePlayback.onResume();
     }
 
     @Override
@@ -294,7 +313,7 @@ public class VideoPlayerPlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -314,6 +333,14 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "isPlaying");
+                res.put("result", true);
+                res.put("value", VideoPlayerNativeViewProvider.getShared().isPlaying(playerId));
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -333,7 +360,7 @@ public class VideoPlayerPlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -354,6 +381,15 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "play");
+                boolean ok = VideoPlayerNativeViewProvider.getShared().play(playerId);
+                res.put("result", ok);
+                res.put("value", ok);
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -373,7 +409,7 @@ public class VideoPlayerPlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -393,6 +429,15 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "pause");
+                boolean ok = VideoPlayerNativeViewProvider.getShared().pause(playerId);
+                res.put("result", ok);
+                res.put("value", ok);
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -412,7 +457,7 @@ public class VideoPlayerPlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -432,6 +477,14 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "getDuration");
+                res.put("result", true);
+                res.put("value", VideoPlayerNativeViewProvider.getShared().getDuration(playerId));
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -451,7 +504,7 @@ public class VideoPlayerPlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -471,6 +524,14 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "getCurrentTime");
+                res.put("result", true);
+                res.put("value", VideoPlayerNativeViewProvider.getShared().getCurrentTime(playerId));
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -498,7 +559,7 @@ public class VideoPlayerPlugin extends Plugin {
             return;
         }
         final int cTime = (int) Math.round(value);
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -518,6 +579,16 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            final double seekSeconds = value;
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "setCurrentTime");
+                boolean ok = VideoPlayerNativeViewProvider.getShared().setCurrentTime(playerId, seekSeconds);
+                res.put("result", ok);
+                res.put("value", seekSeconds);
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -537,7 +608,7 @@ public class VideoPlayerPlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -557,6 +628,14 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "getVolume");
+                res.put("result", true);
+                res.put("value", VideoPlayerNativeViewProvider.getShared().getVolume(playerId));
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -584,7 +663,7 @@ public class VideoPlayerPlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -604,6 +683,15 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "setVolume");
+                boolean ok = VideoPlayerNativeViewProvider.getShared().setVolume(playerId, volume);
+                res.put("result", ok);
+                res.put("value", volume);
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -623,7 +711,7 @@ public class VideoPlayerPlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -643,6 +731,14 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "getMuted");
+                res.put("result", true);
+                res.put("value", VideoPlayerNativeViewProvider.getShared().getMuted(playerId));
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -670,7 +766,7 @@ public class VideoPlayerPlugin extends Plugin {
             return;
         }
         final boolean bValue = value;
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -690,6 +786,15 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "setMuted");
+                boolean ok = VideoPlayerNativeViewProvider.getShared().setMuted(playerId, bValue);
+                res.put("result", ok);
+                res.put("value", bValue);
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -709,7 +814,7 @@ public class VideoPlayerPlugin extends Plugin {
             call.resolve(ret);
             return;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -729,6 +834,14 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "getRate");
+                res.put("result", true);
+                res.put("value", VideoPlayerNativeViewProvider.getShared().getRate(playerId));
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -761,7 +874,7 @@ public class VideoPlayerPlugin extends Plugin {
         } else {
             videoRate = 1f;
         }
-        if ("fullscreen".equals(mode) && fsPlayerId.equals(playerId)) {
+        if ("fullscreen".equals(mode) && playerId.equals(fsPlayerId)) {
             bridge.getActivity().runOnUiThread(
                 new Runnable() {
                     @Override
@@ -781,6 +894,16 @@ public class VideoPlayerPlugin extends Plugin {
                     }
                 }
             );
+        } else if (VideoPlayerNativeViewProvider.getShared().hasView(playerId)) {
+            final float requestedRate = rate;
+            bridge.getActivity().runOnUiThread(() -> {
+                JSObject res = new JSObject();
+                res.put("method", "setRate");
+                boolean ok = VideoPlayerNativeViewProvider.getShared().setRate(playerId, requestedRate);
+                res.put("result", ok);
+                res.put("value", requestedRate);
+                call.resolve(res);
+            });
         } else {
             ret.put("result", false);
             ret.put("message", "player is not defined");
@@ -797,8 +920,13 @@ public class VideoPlayerPlugin extends Plugin {
                 public void run() {
                     JSObject ret = new JSObject();
                     ret.put("method", "stopAllPlayers");
+                    boolean paused = VideoPlayerNativeViewProvider.getShared().pauseAll();
+                    paused |= VideoPlayerSurfaceProducer.pauseAll();
                     if (fsFragment != null) {
                         fsFragment.pause();
+                        paused = true;
+                    }
+                    if (paused) {
                         ret.put("result", true);
                         ret.put("value", true);
                         call.resolve(ret);
@@ -1083,6 +1211,7 @@ public class VideoPlayerPlugin extends Plugin {
                                     fragmentUtils.removeFragment(fsFragment);
                                 }
                                 fsFragment = null;
+                                fsPlayerId = null;
                                 NotificationCenter.defaultCenter().removeAllNotifications();
                                 notifyListeners("jeepCapVideoPlayerEnded", data);
                             }
@@ -1112,6 +1241,7 @@ public class VideoPlayerPlugin extends Plugin {
                                     fragmentUtils.removeFragment(fsFragment);
                                 }
                                 fsFragment = null;
+                                fsPlayerId = null;
                                 NotificationCenter.defaultCenter().removeAllNotifications();
                                 notifyListeners("jeepCapVideoPlayerExit", data);
                             }

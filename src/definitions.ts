@@ -217,7 +217,11 @@ export interface capVideoPlayerOptions {
    */
   height?: number;
   /**
-   * Headers for the request (iOS, Android)
+   * Headers for the request (iOS, Android).
+   * For inline VideoPlayerSurface playback, Android restricts headers to the initial URL's origin.
+   * On iOS, AVURLAssetHTTPHeaderFieldsKey can send them to every host the asset references,
+   * including redirects and cross-origin HLS playlists and segments. Use signed URLs instead
+   * of sensitive headers unless the manifest, all resources and redirects stay on one trusted origin.
    * by Manuel García Marín (https://github.com/PhantomPainX)
    */
   headers?: {

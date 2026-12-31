@@ -1,10 +1,10 @@
-import { registerPlugin } from '@capacitor/core';
-
-import type { VideoPlayerPlugin } from './definitions';
-
-const VideoPlayer = registerPlugin<VideoPlayerPlugin>('VideoPlayer', {
-  web: () => import('./web').then((m) => new m.VideoPlayerWeb()),
-});
-
 export * from './definitions';
-export { VideoPlayer };
+export { VideoPlayer } from './plugin';
+export {
+  VideoPlayerSurface,
+  type VideoPlayerSurfaceLoadOptions,
+  type VideoPlayerSurfaceMode,
+  type VideoPlayerSurfaceOptions,
+  type VideoPlayerSurfaceResizeMode,
+  type VideoPlayerSurfaceState,
+} from './surface';

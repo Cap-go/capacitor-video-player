@@ -99,3 +99,31 @@ enum VideoPlayerAudioSessionCoordinator {
         }
     }
 }
+
+final class SurfaceAudioSession {
+    private let registrationId = UUID()
+    private var registered = false
+
+    func update(muted: Bool) {
+        let needs = VideoPlayerAudioSessionNeeds(
+            explicitCategory: muted ? "ambient" : "playback",
+            needsBackgroundOrPipPlayback: false
+        )
+        do {
+            try VideoPlayerAudioSessionCoordinator.acquire(registrationId: registrationId, needs: needs)
+            registered = true
+        } catch {
+            print("Error configuring surface audio: \(error)")
+        }
+    }
+
+    func release() {
+        guard registered else { return }
+        VideoPlayerAudioSessionCoordinator.release(registrationId: registrationId)
+        registered = false
+    }
+
+    deinit {
+        release()
+    }
+}
