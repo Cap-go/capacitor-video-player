@@ -17,6 +17,8 @@ buildscript {
 
 apply plugin: 'com.android.library'
 
+def nativeSurface = findProject(':capgo-capacitor-native-surface')
+
 android {
     namespace = "com.capgo.videoplayer"
     compileSdk = rootProject.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 37
@@ -29,6 +31,16 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    sourceSets {
+        main {
+            java.srcDir nativeSurface ? 'src/surface/java' : 'src/withoutSurface/java'
+        }
+        test {
+            if (!nativeSurface) {
+                java.exclude '**/VideoPlayerSurfaceProducerTest.java'
+            }
         }
     }
     lintOptions {
@@ -49,18 +61,7 @@ repositories {
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation project(':capacitor-android')
-    if (findProject(':capgo-capacitor-native-surface') != null) {
-        implementation project(':capgo-capacitor-native-surface')
-    } else {
-        // Capacitor discovers only direct app dependencies. Fullscreen-only apps
-        // still need the registry types from our installed npm dependency.
-        def corePath = '@capgo/capacitor-native-surface/android/src/main/java/app/capgo/nativesurface/core'
-        def core = [file("../node_modules/$corePath"), file("../../../$corePath")].find { it.isDirectory() }
-        if (!core) {
-            throw new GradleException('Install @capgo/capacitor-native-surface directly and run cap sync android.')
-        }
-        android.sourceSets.main.kotlin.srcDir(core)
-    }
+    if (nativeSurface) implementation nativeSurface
     implementation 'com.google.android.exoplayer:extension-okhttp:2.19.1'
     testImplementation 'org.json:json:20240303'
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"

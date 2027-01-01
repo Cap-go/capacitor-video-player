@@ -6,6 +6,9 @@ import CapgoNativeSurfaceCore
 #elseif canImport(CapgoCapacitorNativeSurface)
 import CapgoCapacitorNativeSurface
 #endif
+#if canImport(CapacitorNativeSurfacePlugin)
+import CapacitorNativeSurfacePlugin
+#endif
 
 /**
  * Please read the Capacitor iOS Plugin Development Guide
@@ -49,6 +52,14 @@ public class VideoPlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             VideoPlayerSurfaceProducer()
         }
         NativeSurfaceRegistry.shared.registerViewProvider(VideoPlayerNativeViewProvider.shared)
+        #endif
+        #if canImport(CapacitorNativeSurfacePlugin) || canImport(CapgoCapacitorNativeSurface)
+        // Apps turn this on with plugins.VideoPlayer.nativeSurface; they never register NativeSurface themselves.
+        // Same as CapacitorNativeSurfacePlugin.ensureRegistered(on:) (Native Surface 9.1.0+), written out so it
+        // also compiles when an app still links an older 9.0.x Native Surface.
+        if let bridge, bridge.plugin(withName: "NativeSurface") == nil {
+            bridge.registerPluginInstance(CapacitorNativeSurfacePlugin())
+        }
         #endif
     }
 

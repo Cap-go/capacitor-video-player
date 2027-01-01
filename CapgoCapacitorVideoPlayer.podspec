@@ -16,7 +16,7 @@ Pod::Spec.new do |s|
   s.dependency 'google-cast-sdk', '~> 4.8.6'
   s.default_subspecs = :none
   s.subspec 'NativeSurface' do |surface|
-    surface.dependency 'CapgoCapacitorNativeSurface'
+    surface.dependency 'CapgoCapacitorNativeSurface', '>= 9.1.0'
   end
   s.swift_version = '5.1'
 end

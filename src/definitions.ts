@@ -1,3 +1,14 @@
+/** Build-time settings under `plugins.VideoPlayer` in capacitor.config.ts. */
+export interface VideoPlayerConfig {
+  /**
+   * Compile in inline playback (`VideoPlayerSurface`, Mode A canvas and Mode B same-layer, built on Native Surface).
+   * Disabled by default. Run `bunx cap sync` and rebuild the native app after changing it.
+   * Nothing else to install: the sync hook adds the native code on iOS and Android.
+   * @default false
+   */
+  nativeSurface?: boolean;
+}
+
 export interface VideoPlayerPlugin {
   /**
    * Initialize a video player

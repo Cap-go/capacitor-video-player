@@ -15,8 +15,6 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import androidx.fragment.app.Fragment;
-import app.capgo.nativesurface.core.NativeSurfaceProducerFactory;
-import app.capgo.nativesurface.core.NativeSurfaceRegistry;
 import com.capgo.videoplayer.Notifications.MyRunnable;
 import com.capgo.videoplayer.Notifications.NotificationCenter;
 import com.capgo.videoplayer.PickerVideo.PickerVideoFragment;
@@ -104,11 +102,7 @@ public class VideoPlayerPlugin extends Plugin {
         implementation = new VideoPlayer(this.context);
         this.filesUtils = new FilesUtils(this.context);
         this.fragmentUtils = new FragmentUtils(getBridge());
-        NativeSurfaceRegistry.registerProducer(
-            "video-player",
-            (NativeSurfaceProducerFactory) () -> new VideoPlayerSurfaceProducer(this.context)
-        );
-        NativeSurfaceRegistry.registerViewProvider(VideoPlayerNativeViewProvider.getShared());
+        VideoSurfaceRegistration.register(this.context, getBridge());
     }
 
     @Override
