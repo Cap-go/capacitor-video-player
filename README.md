@@ -164,7 +164,7 @@ export default config;
 bunx cap sync
 ```
 
-Upgrading from an earlier setup: set `nativeSurface: true` before you sync, and remove `@capgo/capacitor-native-surface` from your app's `package.json`.
+Upgrading from an earlier setup: set `nativeSurface: true` before you sync, and remove `@capgo/capacitor-native-surface` from your app's `package.json` unless your app uses it directly.
 
 In addition to fullscreen playback, `@capgo/capacitor-video-player` registers both a **Mode A** GPU-to-Canvas producer (`video-player`) and a **Mode B** same-layer DRM/native view provider (`video-player-view`) with `@capgo/capacitor-native-surface`:
 
